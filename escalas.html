@@ -356,11 +356,11 @@
       </div>
     </section>
 
-    <!-- RECEITAS DO CICLO -->
+    <!-- RECEITAS E DESPESAS DO CICLO -->
     <section id="secaoReceitasCiclo" class="bg-brand-card rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-xl space-y-6">
       <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
         <i class="fa-solid fa-wallet text-emerald-500 text-xl"></i>
-        <h2 class="text-lg font-bold uppercase tracking-wide text-white">Receitas do Ciclo</h2>
+        <h2 class="text-lg font-bold uppercase tracking-wide text-white">RECEITAS E DESPESAS DO CICLO</h2>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1797,6 +1797,50 @@
       const f = numeroKm(document.getElementById('modalKmFinal').value);
       el.value = formatarKmRodados((i !== null && f !== null && f >= i) ? (f - i) : 0);
     }
+    function obterUltimoKmFinal() {
+      const buscarEmLista = (lista) => {
+        if (!Array.isArray(lista) || !lista.length) return null;
+        const ordenadas = lista.map((e, idx) => ({ e, idx })).sort((a, b) => {
+          const da = (a.e && a.e.data) || '', db = (b.e && b.e.data) || '';
+          if (da !== db) return db.localeCompare(da);
+          return b.idx - a.idx;
+        });
+        for (const { e } of ordenadas) {
+          if (!e || e.homeOffice === true) continue;
+          const kf = numeroKm(e.kmFinal);
+          if (kf !== null) return kf;
+        }
+        return null;
+      };
+      try {
+        const vigentes = JSON.parse(localStorage.getItem(STORAGE_KEY_ESCALAS) || '[]');
+        const kmVig = buscarEmLista(vigentes);
+        if (kmVig !== null) return kmVig;
+        const fechados = JSON.parse(localStorage.getItem(STORAGE_KEY_CICLOS_FECHADOS) || '[]');
+        for (let i = fechados.length - 1; i >= 0; i--) {
+          const kmF = buscarEmLista(fechados[i] && fechados[i].escalasData);
+          if (kmF !== null) return kmF;
+        }
+      } catch (_) {}
+      return null;
+    }
+    function preencherKmInicialAutomatico(forcar) {
+      const editIdx = document.getElementById('editIndex');
+      if (editIdx && editIdx.value !== '-1') return;
+      const campoKmI = document.getElementById('kmInicial');
+      if (!campoKmI) return;
+      const chkHO = document.getElementById('chkHomeOffice');
+      if (chkHO && chkHO.dataset.decidido === '1' && chkHO.checked === true) return;
+      if (!forcar && campoKmI.value.trim() !== '') return;
+      const ultimoKm = obterUltimoKmFinal();
+      if (ultimoKm !== null) {
+        campoKmI.value = ultimoKm;
+        atualizarLogisticaForm();
+      } else if (forcar) {
+        campoKmI.value = '';
+        atualizarLogisticaForm();
+      }
+    }
     ['kmInicial', 'kmFinal'].forEach(id => {
       document.addEventListener('input', ev => { if (ev.target && ev.target.id === id) { atualizarLogisticaForm(); if (typeof salvarRascunhoForm === 'function') { try { salvarRascunhoForm(); } catch (e) {} } } });
     });
@@ -2453,6 +2497,7 @@
             jet.classList.add('jeton-sem-local');
           }
         });
+        preencherKmInicialAutomatico(false);
       }
       // Home office: qtd. volta a 1 e as atividades extras (2ª a 4ª) somem do formulário
       if (!prefixo && ehHomeOffice && !aplicarBloqueioCamposHomeOffice.__rodando
@@ -3226,7 +3271,7 @@
       atualizarEstatisticasEReceitasCiclo();
       verificarDataDeFechamentoExistente();
 
-      // Rola até o início do card "Receitas do Ciclo"
+      // Rola até o início do card "RECEITAS E DESPESAS DO CICLO"
       const secaoReceitas = document.getElementById('secaoReceitasCiclo');
       if (secaoReceitas) secaoReceitas.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -3743,6 +3788,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       localStorage.removeItem(STORAGE_KEY_RASCUNHO);
       ITENS_RECEBIVEIS.forEach(sufixo => definirEstadoRecebivel('', sufixo, false, false));
       definirEstadoHomeOffice('', false, false, ''); // começa SEM decisão: campos travados até marcar o joinha
+      preencherKmInicialAutomatico(true);
       gerenciarCamposPernoite();
       calcularValoresEscala();
 
@@ -4074,7 +4120,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
     }
 
 
-    // ===== Receita bruta / desconto IR / receita líquida do ciclo (lidos do quadro "Receitas do Ciclo" salvo) =====
+    // ===== Receita bruta / desconto IR / receita líquida do ciclo (lidos do quadro "RECEITAS E DESPESAS DO CICLO" salvo) =====
     function moedaParaNumero(txt) {
       const n = parseFloat(String(txt || '').replace(/[^\d,\-]/g, '').replace(/\./g, '').replace(',', '.'));
       return isFinite(n) ? n : 0;
@@ -4475,7 +4521,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         <section class="bg-brand-card rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-xl space-y-6">
           <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
             <i class="fa-solid fa-wallet text-emerald-500 text-xl"></i>
-            <h2 class="text-lg font-bold uppercase tracking-wide text-white">Receitas do Ciclo</h2>
+            <h2 class="text-lg font-bold uppercase tracking-wide text-white">RECEITAS E DESPESAS DO CICLO</h2>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1"><span class="block text-xs uppercase font-bold text-slate-400">Valor Total de Jeton</span><span id="recValorTotalJeton" class="text-xl font-black ${corValorMoeda(v.valorTotalJeton, 'text-emerald-400')}">${formatarMoeda(v.valorTotalJeton)}</span></div>
@@ -4938,6 +4984,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         atualizarDatalistLocais();
         atualizarEstatisticasEReceitasCiclo();
         verificarDataDeFechamentoExistente();
+        preencherKmInicialAutomatico(true);
       }
     };
 
@@ -4955,6 +5002,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         gerenciarCamposPernoite();
         verificarDataDeFechamentoExistente();
         aplicarBloqueioCamposHomeOffice('');
+        preencherKmInicialAutomatico(false);
         renderizarCiclosFechados();
       };
       if (window.JetSyncReady && typeof window.JetSyncReady.finally === 'function') {
@@ -4989,6 +5037,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         atualizarEstatisticasEReceitasCiclo();
         carregarDescricaoPeriodoEscalas();
         renderizarCiclosFechados();
+        preencherKmInicialAutomatico(false);
       });
     }
     atualizarDatalistVtr();

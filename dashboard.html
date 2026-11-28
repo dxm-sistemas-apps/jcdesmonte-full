@@ -691,7 +691,7 @@
         <div class="chart-card-header">
           <div class="chart-card-title" id="title-chartNaturezas">Distribuição de Natureza da Atividade</div>
         </div>
-        <div class="chart-container" style="min-height: 340px;">
+        <div class="chart-container" style="min-height: 380px;">
           <canvas id="chartNaturezas"></canvas>
         </div>
       </div>
@@ -1303,12 +1303,12 @@
       'FISCALIZAÇÃO DE APOIO'
     ];
     const LABELS_NATUREZA_3L = [
-      ['FISCALIZAÇÃO', 'DE EMPRESA', 'CREDENCIADA'],
-      ['FISCALIZAÇÃO DE', 'PRIMEIRO', 'CREDENCIAMENTO'],
-      ['FISCALIZAÇÃO DE', 'RENOVAÇÃO DE', 'CREDENCIAMENTO'],
-      ['FISCALIZAÇÃO DE', 'APURAÇÃO DE', 'DENÚNCIA'],
-      ['FISCALIZAÇÃO', 'DE FORÇA', 'TAREFA'],
-      ['FISCALIZAÇÃO', 'DE', 'APOIO']
+      ['FISCALIZAÇÃO DE', 'EMPRESA CREDENCIADA'],
+      ['FISCALIZAÇÃO DE', 'PRIMEIRO CREDENCIAMENTO'],
+      ['FISCALIZAÇÃO DE', 'RENOVAÇÃO DE CREDENCIAMENTO'],
+      ['FISCALIZAÇÃO DE', 'APURAÇÃO DE DENÚNCIA'],
+      ['FISCALIZAÇÃO DE', 'FORÇA TAREFA'],
+      ['FISCALIZAÇÃO', 'DE APOIO']
     ];
     function registrarNatureza(mapa, nat) {
       if (!nat) return;
@@ -1631,7 +1631,7 @@
       real:    { rotulo: 'Valor real (após IR)', valor: e => (e.valorRealAposIR != null ? e.valorRealAposIR : (e.jetonBruto || 0) * 0.78), fmt: v => formatMoeda(v) },
       bruto:   { rotulo: 'Jeton bruto',          valor: e => e.jetonBruto || 0,  fmt: v => formatMoeda(v) },
       horas:   { rotulo: 'Horas trabalhadas',    valor: e => e.horas || 0,       fmt: v => formatarHorasDecimal(v) },
-      escalas: { rotulo: 'Qtd. de escalas',      valor: () => 1,                 fmt: v => String(Math.round(v * 100) / 100).replace('.', ',') }
+      escalas: { rotulo: 'Qtd. de escalas',      valor: () => 1,                 fmt: v => String(Math.round(v)) }
     };
     const SUN_METRICA_PADRAO = 'real';
     // Uma cor-base por ciclo (os locais e as escalas usam tons mais claros da mesma cor)
@@ -1678,9 +1678,9 @@
         mapaLocais.forEach((itens, local) => {
           const stL = { escalas: 0, horas: 0, real: 0, bruto: 0 };
           const folhas = itens.map(({ e, parte }) => {
-            const st = { escalas: parte, horas: (e.horas || 0) * parte, real: SUN_METRICAS.real.valor(e) * parte, bruto: (e.jetonBruto || 0) * parte };
+            const st = { escalas: 1, horas: (e.horas || 0) * parte, real: SUN_METRICAS.real.valor(e) * parte, bruto: (e.jetonBruto || 0) * parte };
             sunSomar(stL, st);
-            const v = def.valor(e) * parte;
+            const v = metrica === 'escalas' ? 1 : (def.valor(e) * parte);
             const caminho = nomeC + '|' + local + '|' + (e.data || '') + '|' + Math.random().toString(36).slice(2, 6);
             sunNos[caminho] = { tipo: 'ESCALA', titulo: (e.data || '') + ' — ' + local, ciclo: nomeC, st, valor: v, valorHora: e.valorHora || 0 };
             return { name: (e.data || '').slice(0, 5), value: v, caminho, itemStyle: { color: sunClarear(base, 0.55) } };
@@ -1733,7 +1733,7 @@
           `<div style="font-size:14px;font-weight:900;color:#f8fafc;margin-bottom:8px;overflow-wrap:anywhere;">${escaparHtmlDash(n.titulo)}</div>` +
           linha(def.rotulo, def.fmt(n.valor || 0), '#34d399') +
           linha('% do total exibido', pct, '#fbbf24') +
-          linha('Qtd. de escalas', String(Math.round(st.escalas * 100) / 100).replace('.', ',')) +
+          linha('Qtd. de escalas', String(Math.round(st.escalas))) +
           linha('Horas trabalhadas', formatarHorasDecimal(st.horas)) +
           linha('Jeton bruto', formatMoeda(st.bruto), '#34d399') +
           linha('Valor real (após IR)', formatMoeda(st.real), '#34d399') +
@@ -2703,7 +2703,7 @@
     // A legenda passa a ocupar exatamente a mesma faixa horizontal da área do gráfico (a dos cards abaixo).
     // Para outro gráfico usar o mesmo alinhamento, adicione o id dele na lista.
     // ============================================================================
-    const LEGENDA_ALINHADA_COM_CARDS = ['chartGanhoCiclos', 'chartComposicaoReceita'];
+    const LEGENDA_ALINHADA_COM_CARDS = ['chartGanhoCiclos'];
     const FONTE_LEGENDA_ALINHADA = 11; // tamanho máximo (px); diminui sozinho (até 7) se a legenda não couber na largura dos cards
     if (window.Chart && Chart.register) {
       Chart.register({
@@ -2931,6 +2931,7 @@
         chartAtividadeDobradas: 2,            // 3 Ciclos com Mais Atividade Dobrada
         chartAtividadeSimples: 2,             // 3 Ciclos com Mais Atividade Simples
         chartLocaisFiscalizados: 2,           // top 6 Locais Mais Fiscalizados
+        chartNaturezas: 1,                    // Distribuição de Natureza da Atividade (inteiros)
         // chartFuncoes: 2                       // Distribuição de Funções
 
         // ---- sem intervalo definido (automático) ----
@@ -2950,21 +2951,22 @@
           const id = chart.canvas && chart.canvas.id;
           const passoCfg = (id && Object.prototype.hasOwnProperty.call(INTERVALO_EIXO_Y.porGrafico, id)) ? INTERVALO_EIXO_Y.porGrafico[id] : INTERVALO_EIXO_Y.padrao;
           const sc = chart.config.options && chart.config.options.scales;
-          if (!sc || !sc.y) return;
-          const y = sc.y;
+          const ehHoriz = chart.config.options && chart.config.options.indexAxis === 'y';
+          const eixoVal = ehHoriz ? (sc && sc.x) : (sc && sc.y);
+          if (!eixoVal) return;
           let mx = -Infinity, mn = Infinity;
           chart.data.datasets.forEach((ds, d) => {
             if (chart.isDatasetVisible && !chart.isDatasetVisible(d)) return;
             (ds.data || []).forEach(v => {
-              const n = (v !== null && typeof v === 'object') ? Number(v.y) : Number(v);
+              const n = (v !== null && typeof v === 'object') ? Number(ehHoriz ? v.x : v.y) : Number(v);
               if (isFinite(n)) { if (n > mx) mx = n; if (n < mn) mn = n; }
             });
           });
           if (!isFinite(mx)) return;
-          y.ticks = Object.assign({}, y.ticks);
-          if (!(mn < 0)) y.beginAtZero = true;
+          eixoVal.ticks = Object.assign({}, eixoVal.ticks);
+          if (!(mn < 0)) eixoVal.beginAtZero = true;
           if (!passoCfg) { // automático: o próprio gráfico escolhe o passo, com folga no topo
-            delete y.max; delete y.min; y.grace = '8%';
+            delete eixoVal.max; delete eixoVal.min; eixoVal.grace = '8%';
             return;
           }
           // intervalo definido: se o maior valor gerar marcas demais, sobe o passo (x2, x5, x10...) para caber
@@ -2973,11 +2975,11 @@
           const topo = Math.max(mx, 0) * 1.05;
           const base = Math.max(Math.abs(mn < 0 ? mn : 0), topo);
           for (const f of fatores) { p = passoCfg * f; if (base / p <= 12) break; }
-          y.ticks.stepSize = p;
-          if (passoCfg % 1 === 0) y.ticks.precision = 0;
-          y.max = Math.max(Math.ceil(topo / p) * p, p);
-          if (mn < 0) y.min = Math.floor((mn * 1.05) / p) * p; else delete y.min;
-          delete y.grace;
+          eixoVal.ticks.stepSize = p;
+          if (passoCfg % 1 === 0) eixoVal.ticks.precision = 0;
+          eixoVal.max = Math.max(Math.ceil(topo / p) * p, ehHoriz ? Math.max(5, p) : p);
+          if (mn < 0) eixoVal.min = Math.floor((mn * 1.05) / p) * p; else delete eixoVal.min;
+          delete eixoVal.grace;
         }
       });
     }
@@ -3274,12 +3276,19 @@
                 const txt0 = textoValorIndicador(chart, { d: d0, i: i0 });
                 if (valorDiagonalAtivo(chart)) { desenharValorDiagonal(chart, el0, txt0, visualDe(chart.canvas && chart.canvas.id, 'fonteValor')); return; }
                 const w0 = c0.measureText(txt0).width + 10, h0 = 18;
-                const x0 = Math.min(Math.max(el0.x - w0 / 2, a0.left + 1), a0.right - w0 - 1);
-                // na BASE do indicador (encostado no eixo), sempre dentro da área do gráfico
-                const base0 = (typeof el0.base === 'number') ? el0.base : a0.bottom;
-                let y0 = base0 - h0 - 3;
-                if (y0 < a0.top + 1) y0 = a0.top + 1;
-                if (y0 + h0 > a0.bottom - 1) y0 = a0.bottom - h0 - 1;
+                const ehHoriz0 = chart.config.options && chart.config.options.indexAxis === 'y';
+                let x0, y0;
+                if (ehHoriz0) {
+                  x0 = Math.min(Math.max(el0.x + 6, a0.left + 6), a0.right - w0 - 2);
+                  y0 = Math.min(Math.max(el0.y - h0 / 2, a0.top + 1), a0.bottom - h0 - 1);
+                } else {
+                  x0 = Math.min(Math.max(el0.x - w0 / 2, a0.left + 1), a0.right - w0 - 1);
+                  // na BASE do indicador (encostado no eixo), sempre dentro da área do gráfico
+                  const base0 = (typeof el0.base === 'number') ? el0.base : a0.bottom;
+                  y0 = base0 - h0 - 3;
+                  if (y0 < a0.top + 1) y0 = a0.top + 1;
+                  if (y0 + h0 > a0.bottom - 1) y0 = a0.bottom - h0 - 1;
+                }
                 c0.fillStyle = '#0f172a'; c0.strokeStyle = '#64748b'; c0.lineWidth = 1;
                 c0.beginPath();
                 if (c0.roundRect) c0.roundRect(x0, y0, w0, h0, 5); else c0.rect(x0, y0, w0, h0);
@@ -3423,10 +3432,14 @@
       graficosExtras.composicaoUnificada = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['JETON BRUTO', 'AUXÍLIOS RECEBIDOS', 'DIÁRIAS RECEBIDAS'],
+          labels: ['JETON BRUTO', 'JETON LÍQUIDO', 'AUXÍLIOS RECEBIDOS', 'DIÁRIAS RECEBIDAS'],
           datasets: [
-            { label: 'RECEITA BRUTA', data: [jetonBruto, auxiliosRecebivel, diariasRecebivel], backgroundColor: '#3b82f6', borderRadius: 6 },
-            { label: 'RECEITA LÍQUIDA', data: [jetonLiquido, auxiliosRecebivel, diariasRecebivel], backgroundColor: '#10b981', borderRadius: 6 }
+            {
+              label: 'VALOR (R$)',
+              data: [jetonBruto, jetonLiquido, auxiliosRecebivel, diariasRecebivel],
+              backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#fbbf24'],
+              borderRadius: 6
+            }
           ]
         },
         options: {
@@ -3434,8 +3447,8 @@
           maintainAspectRatio: false,
           formatarValorIndicador: (v) => formatMoeda(v),
           plugins: {
-            legend: { position: 'bottom', labels: { color: '#f8fafc', padding: 15 } },
-            tooltip: { callbacks: { label: (item) => `${item.dataset.label}: ${formatMoeda(item.parsed.y)}` } }
+            legend: { display: false },
+            tooltip: { callbacks: { label: (item) => formatMoeda(item.parsed.y) } }
           },
           scales: {
             y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', callback: (v) => formatMoeda(v) } },
@@ -3466,20 +3479,28 @@
           }]
         },
         options: {
+          indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
+          formatarValorIndicador: (v) => String(Math.round(Number(v) || 0)),
           plugins: { legend: { display: false } },
           scales: {
-            y: { beginAtZero: true, grid: { color: '#334155' }, ticks: { color: '#94a3b8', stepSize: 1, precision: 0 } },
             x: {
-              grid: { display: false },
+              beginAtZero: true,
+              grid: { color: '#334155' },
               ticks: {
                 color: '#94a3b8',
+                stepSize: 1,
+                precision: 0,
+                callback: (v) => Number.isInteger(v) ? String(v) : ''
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: {
+                color: '#e2e8f0',
                 autoSkip: false,
-                minRotation: 32,
-                maxRotation: 38,
-                padding: 6,
-                font: { size: 9, weight: 'bold' }
+                font: { size: 10, weight: 'bold' }
               }
             }
           }
@@ -4244,7 +4265,10 @@
     function montarConfigGrafico(snap, tipo) {
       const rotuloPlano = (l) => Array.isArray(l) ? l.join(' ') : l;
       const optsOrig = snap.options || {};
-      const fmtEixo = optsOrig.scales && optsOrig.scales.y && optsOrig.scales.y.ticks && optsOrig.scales.y.ticks.callback;
+      const ehHoriz = optsOrig.indexAxis === 'y';
+      const fmtEixo = ehHoriz
+        ? (optsOrig.scales && optsOrig.scales.x && optsOrig.scales.x.ticks && optsOrig.scales.x.ticks.callback)
+        : (optsOrig.scales && optsOrig.scales.y && optsOrig.scales.y.ticks && optsOrig.scales.y.ticks.callback);
       const fmtValor = (v) => fmtEixo ? fmtEixo(v) : (Number.isInteger(v) ? String(v) : Number(v).toFixed(1));
       const corBase = (ds) => {
         const bg = ds.backgroundColor;
@@ -4253,23 +4277,26 @@
         return bg || '#3b82f6';
       };
       const clonar = () => snap.datasets.map(ds => ({ ...ds, data: [...ds.data] }));
-      const eixos = {
+      const eixos = ehHoriz ? {
+        x: { beginAtZero: true, grid: { color: '#334155' }, ticks: { color: '#94a3b8', stepSize: 1, precision: 0, callback: fmtEixo || ((v) => Number.isInteger(v) ? String(v) : '') } },
+        y: { grid: { display: false }, ticks: { color: '#e2e8f0', autoSkip: false, font: { size: 10, weight: 'bold' } } }
+      } : {
         y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', callback: fmtEixo || undefined } },
         x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
       };
-      let tooltipValor = { callbacks: { label: (item) => `${item.dataset.label ? item.dataset.label + ': ' : ''}${fmtValor(item.parsed.y)}` } };
+      let tooltipValor = { callbacks: { label: (item) => `${item.dataset.label ? item.dataset.label + ': ' : ''}${fmtValor(ehHoriz ? item.parsed.x : item.parsed.y)}` } };
       // Rankings (top 6 / top 6): mantêm tooltip detalhado, clique como gatilho e SEM rótulos no eixo X em qualquer tipo
       const tooltipOrig = optsOrig.plugins && optsOrig.plugins.tooltip;
       if (tooltipOrig && tooltipOrig.callbacks && tooltipOrig.callbacks.afterTitle) tooltipValor = tooltipOrig;
-      if (optsOrig.scales && optsOrig.scales.x && optsOrig.scales.x.ticks && optsOrig.scales.x.ticks.display === false) eixos.x.ticks.display = false;
+      if (!ehHoriz && optsOrig.scales && optsOrig.scales.x && optsOrig.scales.x.ticks && optsOrig.scales.x.ticks.display === false) eixos.x.ticks.display = false;
       // mantém do gráfico original a rotação/pulo dos rótulos do eixo X (ex.: descrições sempre na horizontal)
       // descrições do eixo X sempre na horizontal (exceto os gráficos de GRAFICOS_ROTULOS_X_AUTOMATICOS)
-      if (!GRAFICOS_ROTULOS_X_AUTOMATICOS.includes(snap.id)) {
+      if (!ehHoriz && !GRAFICOS_ROTULOS_X_AUTOMATICOS.includes(snap.id)) {
         eixos.x.ticks.minRotation = 0; eixos.x.ticks.maxRotation = 0;
         const tk = optsOrig.scales && optsOrig.scales.x && optsOrig.scales.x.ticks;
         if (tk) ['autoSkip', 'align'].forEach(k => { if (tk[k] !== undefined) eixos.x.ticks[k] = tk[k]; });
       }
-      const eventosOrig = Object.assign({}, optsOrig.events ? { events: optsOrig.events } : {}, optsOrig.formatarValorIndicador ? { formatarValorIndicador: optsOrig.formatarValorIndicador } : {});
+      const eventosOrig = Object.assign({}, ehHoriz ? { indexAxis: 'y' } : {}, optsOrig.events ? { events: optsOrig.events } : {}, optsOrig.formatarValorIndicador ? { formatarValorIndicador: optsOrig.formatarValorIndicador } : {});
       const legendaMulti = snap.datasets.length > 1
         ? { display: true, position: 'bottom', labels: { color: '#f8fafc', padding: 15 } } : { display: false };
 

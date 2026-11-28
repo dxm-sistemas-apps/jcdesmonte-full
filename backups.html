@@ -323,10 +323,17 @@
       aviso.textContent = 'Nuvem não configurada: os backups ficam guardados apenas neste aparelho.';
     } else if (!res.nuvemOk) {
       aviso.className = 'text-xs rounded-xl p-4 border border-amber-900 bg-slate-900/60 text-amber-400 space-y-2';
+      const codErro = String(res.erroNuvem);
       const rules = "match /jetcontrol_backups/{secret}/{colecao}/{doc} {\n  allow read, write: if secret == 'SEU_SYNC_SECRET';\n}";
-      aviso.innerHTML = '<div><i class="fa-solid fa-triangle-exclamation mr-1"></i>Não foi possível acessar a nuvem para os backups (erro ' + esc(res.erroNuvem) + '). Os backups estão sendo guardados neste aparelho. ' +
-        (String(res.erroNuvem) === '403' ? 'O erro 403 indica que as regras do Firestore ainda não liberam a coleção de backups. Adicione esta regra (trocando SEU_SYNC_SECRET pelo mesmo código usado nas regras atuais) e publique:' : 'Verifique a internet.') + '</div>' +
-        (String(res.erroNuvem) === '403' ? '<pre class="bg-slate-950 text-slate-300 rounded-lg p-3 overflow-x-auto" style="text-transform:none">' + esc(rules.replace(/\\n/g, '\n')) + '</pre>' : '');
+      let detalheErro = 'Verifique a internet.';
+      if (codErro === '403') {
+        detalheErro = 'O erro 403 indica que as regras do Firestore ainda não liberam a coleção de backups. Adicione esta regra (trocando SEU_SYNC_SECRET pelo mesmo código usado nas regras atuais) e publique:';
+      } else if (codErro === '429') {
+        detalheErro = 'O erro 429 indica que o limite diário gratuito do Firebase Firestore foi atingido (não é problema na sua internet). A cota reinicia automaticamente às 05h00 (horário de Brasília) e os backups pendentes serão enviados para a nuvem assim que liberar. Se quiser, você pode baixar uma cópia em arquivo (.json) agora mesmo.';
+      }
+      aviso.innerHTML = '<div><i class="fa-solid fa-triangle-exclamation mr-1"></i>Não foi possível acessar a nuvem para os backups (erro ' + esc(res.erroNuvem) + '). Os backups estão sendo guardados com segurança neste aparelho. ' +
+        detalheErro + '</div>' +
+        (codErro === '403' ? '<pre class="bg-slate-950 text-slate-300 rounded-lg p-3 overflow-x-auto" style="text-transform:none">' + esc(rules.replace(/\\n/g, '\n')) + '</pre>' : '');
     }
     const cont = $('lista');
     if (!res.itens.length) {

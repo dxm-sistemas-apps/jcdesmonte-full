@@ -10,6 +10,11 @@
   var PREFIXO_SINCRONIZADO = 'jetcontrol_';
   var CHAVE_META = '__jetcontrol_sync_meta__';
   var CHAVE_FILA = '__jetcontrol_sync_fila__';
+  var CHAVE_PAUSA_429 = '__jetcontrol_sync_pausa_429__';
+  var PAUSA_429_BASE_MS = 10 * 60 * 1000;   // 10 minutos na 1ª resposta 429
+  var PAUSA_429_MAX_MS  = 60 * 60 * 1000;   // até 60 minutos em 429 repetidos
+  var INTERVALO_MIN_FOCO_MS = 30000;        // evita leitura repetida ao trocar de aba rapidamente
+  var ultimoPullEm = 0;
   var CHAVE_MARCADOR_RESET = 'sistema_reset_marker';
   var CHAVE_RESET_APLICADO = 'jetcontrol_reset_aplicado_em';
   // Chaves que ficam SOMENTE neste aparelho. Não vão para a nuvem:
@@ -89,6 +94,41 @@
       salvarFila(fila);
     }
   }
+  function lerPausa429() {
+    try {
+      var p = JSON.parse(originalGetItem.call(localStorage, CHAVE_PAUSA_429) || 'null');
+      return (p && typeof p.ate === 'number') ? p : null;
+    } catch (e) { return null; }
+  }
+
+  function emPausa429() {
+    var p = lerPausa429();
+    return !!(p && Date.now() < p.ate);
+  }
+
+  function tempoRestantePausa429() {
+    var p = lerPausa429();
+    if (!p) return 0;
+    return Math.max(0, p.ate - Date.now());
+  }
+
+  function registrarErro429() {
+    var atual = lerPausa429();
+    var tentativas = (atual && typeof atual.tentativas === 'number') ? atual.tentativas + 1 : 1;
+    var atraso = Math.min(PAUSA_429_MAX_MS, PAUSA_429_BASE_MS * Math.pow(2, tentativas - 1));
+    var ate = Date.now() + atraso;
+    try {
+      originalSetItem.call(localStorage, CHAVE_PAUSA_429, JSON.stringify({ ate: ate, tentativas: tentativas }));
+    } catch (e) {}
+    console.warn('[JETCONTROL SYNC] Limite diário do Firestore atingido (HTTP 429). Sincronização pausada por ' + Math.round(atraso / 60000) + ' min.');
+  }
+
+  function limparErro429() {
+    if (lerPausa429()) {
+      try { originalRemoveItem.call(localStorage, CHAVE_PAUSA_429); } catch (e) {}
+    }
+  }
+
 
   function decodificarDocumento(fields) {
     var valor = (fields && fields.value && typeof fields.value.stringValue === 'string')
@@ -104,7 +144,7 @@
   var reenviandoFila = false;
 
   function reenviarFila() {
-    if (!configurado || reenviandoFila) return Promise.resolve();
+    if (!configurado || reenviandoFila || emPausa429()) return Promise.resolve();
     var fila = lerFila();
     var chaves = Object.keys(fila);
     if (chaves.length === 0) return Promise.resolve();
@@ -178,6 +218,7 @@
   }
 
   function gravarDocumentoFirestore(docId, campos, mascara, keepalive) {
+    if (emPausa429()) return Promise.resolve(false);
     var corpo = JSON.stringify({ fields: campos });
     return fetch(URL_BASE + '/' + encodeURIComponent(docId) + mascara, {
       method: 'PATCH',
@@ -185,13 +226,22 @@
       body: corpo,
       keepalive: !!keepalive && corpo.length < 50000
     }).then(function (resposta) {
-      return !!(resposta && resposta.ok);
+      if (resposta && resposta.status === 429) {
+        registrarErro429();
+        return false;
+      }
+      if (resposta && resposta.ok) {
+        limparErro429();
+        return true;
+      }
+      return false;
     }).catch(function () {
       return false;
     });
   }
 
   function enviarAgora(chave, valor, apagar, carimbo, keepalive) {
+    if (emPausa429()) return Promise.resolve();
     var agora = carimbo || Date.now();
     var mascaraValor = '?updateMask.fieldPaths=value&updateMask.fieldPaths=atualizadoEm&updateMask.fieldPaths=deleted';
 
@@ -269,7 +319,14 @@
     var url = URL_BASE + '?pageSize=300' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
 
     return fetch(url, { headers: cabecalhos() }).then(function (resposta) {
+      if (resposta.status === 429) {
+        registrarErro429();
+        var e429 = new Error('Firestore respondeu 429');
+        e429.status = 429;
+        throw e429;
+      }
       if (!resposta.ok) throw new Error('Firestore respondeu ' + resposta.status);
+      limparErro429();
       return resposta.json();
     }).then(function (dados) {
       var documentosDaPagina = (dados && dados.documents) || [];
@@ -282,7 +339,8 @@
   }
 
   function sincronizarUmaVez() {
-    if (!configurado) return Promise.resolve(false);
+    if (!configurado || emPausa429()) return Promise.resolve(false);
+    ultimoPullEm = Date.now();
 
     var buscaComLimiteDeTempo = Promise.race([
       buscarTodosOsDocumentos(),
@@ -462,13 +520,17 @@
       : 'Sincronização em nuvem NÃO CONFIGURADA';
   };
 
-  var INTERVALO_VERIFICACAO_MS = 4000;
+  var INTERVALO_VERIFICACAO_MS = 120000; // 2 minutos (reduz em 30x o consumo de leituras do Firestore)
   var ouvintes = [];
   var cicloAgendado = null;
   var verificandoAgora = false;
 
   window.JetSyncOnChange = function (funcaoOuvinte) {
     if (typeof funcaoOuvinte === 'function') ouvintes.push(funcaoOuvinte);
+  };
+
+  window.JetSyncPausa429 = function () {
+    return lerPausa429();
   };
 
   function avisarOuvintes() {
@@ -478,7 +540,7 @@
   }
 
   function cicloDeVerificacao() {
-    if (document.visibilityState !== 'visible') {
+    if (document.visibilityState !== 'visible' || emPausa429()) {
       agendarProximoCiclo();
       return;
     }
@@ -492,17 +554,21 @@
 
   function agendarProximoCiclo() {
     clearTimeout(cicloAgendado);
-    cicloAgendado = setTimeout(cicloDeVerificacao, INTERVALO_VERIFICACAO_MS);
+    var espera = emPausa429()
+      ? Math.max(INTERVALO_VERIFICACAO_MS, tempoRestantePausa429() + 1000)
+      : INTERVALO_VERIFICACAO_MS;
+    cicloAgendado = setTimeout(cicloDeVerificacao, espera);
   }
 
   if (configurado && !emIframe) {
     agendarProximoCiclo();
-    window.JetSyncReady.then(function () { return reenviarFila(); }, function () {});
 
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && !verificandoAgora) {
-        clearTimeout(cicloAgendado);
-        cicloDeVerificacao();
+      if (document.visibilityState === 'visible' && !verificandoAgora && !emPausa429()) {
+        if (Date.now() - ultimoPullEm >= INTERVALO_MIN_FOCO_MS) {
+          clearTimeout(cicloAgendado);
+          cicloDeVerificacao();
+        }
       }
     });
   }

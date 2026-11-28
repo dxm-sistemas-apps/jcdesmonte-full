@@ -595,30 +595,26 @@
       </div>
     </section>
 
-    <!-- COMPOSIÇÃO DA RECEITA (TODOS OS CICLOS: FECHADOS + VIGENTE) -->
+    <!-- COMPOSIÇÃO DA RECEITA UNIFICADA (RECEITA BRUTA X RECEITA LÍQUIDA) -->
     <section class="dashboard-grid">
-      <div class="chart-card col-6">
+      <div class="chart-card col-12">
         <div class="chart-card-header">
-          <div class="chart-card-title" id="title-chartComposicaoReceita">Composição da Receita Bruta</div>
+          <div class="chart-card-title" id="title-chartComposicaoReceita">Composição da Receita (Receita Bruta x Receita Líquida)</div>
         </div>
-        <div class="chart-container">
+        <div class="chart-container" style="height: 300px;">
           <canvas id="chartComposicaoReceita"></canvas>
         </div>
-        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">VALOR FINAL</span>
-          <span id="composicaoValorFinal" style="font-size: 1.25rem; font-weight: 900; color: var(--accent-success);">R$ 0,00</span>
-        </div>
-      </div>
-      <div class="chart-card col-6">
-        <div class="chart-card-header">
-          <div class="chart-card-title" id="title-chartComposicaoReceitaLiquida">Composição da Receita Líquida</div>
-        </div>
-        <div class="chart-container">
-          <canvas id="chartComposicaoReceitaLiquida"></canvas>
-        </div>
-        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">VALOR FINAL</span>
-          <span id="composicaoLiquidaValorFinal" style="font-size: 1.25rem; font-weight: 900; color: var(--accent-success);">R$ 0,00</span>
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#3b82f6;"></span>
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">VALOR FINAL (RECEITA BRUTA):</span>
+            <span id="composicaoValorFinal" style="font-size: 1.15rem; font-weight: 900; color: #34d399;">R$ 0,00</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#10b981;"></span>
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">VALOR FINAL (RECEITA LÍQUIDA):</span>
+            <span id="composicaoLiquidaValorFinal" style="font-size: 1.15rem; font-weight: 900; color: #34d399;">R$ 0,00</span>
+          </div>
         </div>
       </div>
     </section>
@@ -689,6 +685,18 @@
       </div>
     </section>
 
+    <!-- PAINEL DE GRÁFICOS - DISTRIBUIÇÃO DE NATUREZA DA ATIVIDADE -->
+    <section class="dashboard-grid">
+      <div class="chart-card col-12">
+        <div class="chart-card-header">
+          <div class="chart-card-title" id="title-chartNaturezas">Distribuição de Natureza da Atividade</div>
+        </div>
+        <div class="chart-container" style="min-height: 340px;">
+          <canvas id="chartNaturezas"></canvas>
+        </div>
+      </div>
+    </section>
+
     <!-- PAINEL DE GRÁFICOS - LINHA 4 (CICLOS COM MAIOR GANHO) -->
     <section class="dashboard-grid">
       <div class="chart-card col-12">
@@ -711,6 +719,7 @@
         <div class="chart-container">
           <canvas id="chartAtividadeSimples"></canvas>
         </div>
+        <div id="info-chartAtividadeSimples" class="info-abaixo-grafico"></div>
       </div>
       <div class="chart-card col-6">
         <div class="chart-card-header">
@@ -719,6 +728,7 @@
         <div class="chart-container">
           <canvas id="chartAtividadeDobradas"></canvas>
         </div>
+        <div id="info-chartAtividadeDobradas" class="info-abaixo-grafico"></div>
       </div>
     </section>
     <section class="dashboard-grid">
@@ -729,6 +739,7 @@
         <div class="chart-container">
           <canvas id="chartAtividadeTriplas"></canvas>
         </div>
+        <div id="info-chartAtividadeTriplas" class="info-abaixo-grafico"></div>
       </div>
       <div class="chart-card col-6">
         <div class="chart-card-header">
@@ -737,6 +748,7 @@
         <div class="chart-container">
           <canvas id="chartAtividadeQuadruplas"></canvas>
         </div>
+        <div id="info-chartAtividadeQuadruplas" class="info-abaixo-grafico"></div>
       </div>
       <div class="chart-card col-6">
         <div class="chart-card-header">
@@ -745,6 +757,7 @@
         <div class="chart-container">
           <canvas id="charttop3HomeOffices"></canvas>
         </div>
+        <div id="info-charttop3HomeOffices" class="info-abaixo-grafico"></div>
       </div>
     </section>
 
@@ -832,6 +845,7 @@
         <div class="chart-container">
           <canvas id="charttop3Atividades"></canvas>
         </div>
+        <div id="info-charttop3Atividades" class="info-abaixo-grafico"></div>
         <div id="tabelatop3Atividades" style="overflow-x:auto; margin-top:12px;"></div>
       </div>
     </section>
@@ -897,23 +911,23 @@
         </div>
         <div class="data-table-wrapper">
           <table class="data-table" id="tabela-historico-ciclos">
-            <thead>
+            <thead id="table-ciclos-head">
               <tr>
-                <th>Ciclos</th>
-                <th>Escalas <br>Trabalhadas</th>
-                <th>Home <br>Offices</th>
-                <th>Tempo de Home Office <br>(Reunião - Sede)</th>
-                <th>Perda de Rendimento <br>(Home Offices)</th>
-                <th>Horas <br>Trabalhadas</th>
-                <th>Valor <br>Médio/Hora</th>
-                <th>Auxílios e Diárias <br>Perceptíveis</th>
-                <th>Auxílios e Diárias <br>RECEBIDOS</th>
-                <th>Auxílios e Diárias <br>Não RECEBIDOS</th>
-                <th>Jeton <br>Bruto</th>
-                <th>Receita <br>Bruta</th>
-                <th>Desconto <br>IR</th>
-                <th>Receita <br>Líquida</th>
-                <th>Status</th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('ciclo')">Ciclos <span data-sort-col="ciclo"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('escalas')">Escalas <br>Trabalhadas <span data-sort-col="escalas"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('ho')">Home <br>Offices <span data-sort-col="ho"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('minHO')">Tempo de Home Office <br>(Reunião - Sede) <span data-sort-col="minHO"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('perda')">Perda de Rendimento <br>(Home Offices) <span data-sort-col="perda"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('horas')">Horas <br>Trabalhadas <span data-sort-col="horas"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('rendimentoHora')">Valor <br>Médio/Hora <span data-sort-col="rendimentoHora"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('diAux')">Auxílios e Diárias <br>Perceptíveis <span data-sort-col="diAux"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('rec')">Auxílios e Diárias <br>RECEBIDOS <span data-sort-col="rec"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('naoRec')">Auxílios e Diárias <br>Não RECEBIDOS <span data-sort-col="naoRec"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('jetonBruto')">Jeton <br>Bruto <span data-sort-col="jetonBruto"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('bruta')">Receita <br>Bruta <span data-sort-col="bruta"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('ir')">Desconto <br>IR <span data-sort-col="ir"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('receitaLiquida')">Receita <br>Líquida <span data-sort-col="receitaLiquida"></span></th>
+                <th class="cursor-pointer select-none hover:text-white transition" onclick="ordenarHistoricoCiclos('status')">Status <span data-sort-col="status"></span></th>
               </tr>
             </thead>
             <tbody id="table-ciclos-body">
@@ -1045,7 +1059,9 @@
       top3ValorMedioHora: null,
       top3DescontoIR: null,
       top3KmEscala: null,
-      top3KmCiclo: null
+      top3KmCiclo: null,
+      naturezas: null,
+      composicaoUnificada: null
     };
 
     function parseMoeda(val) {
@@ -1277,6 +1293,75 @@
     }
 
     // ===== Alíquota de IR por ciclo (valor lançado em jeton-valores; padrão 22% enquanto não lançado) =====
+
+    const NATUREZAS_ATIVIDADE = [
+      'FISCALIZAÇÃO DE EMPRESA CREDENCIADA',
+      'FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO',
+      'FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO',
+      'FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA',
+      'FISCALIZAÇÃO DE FORÇA TAREFA',
+      'FISCALIZAÇÃO DE APOIO'
+    ];
+    const LABELS_NATUREZA_3L = [
+      ['FISCALIZAÇÃO', 'DE EMPRESA', 'CREDENCIADA'],
+      ['FISCALIZAÇÃO DE', 'PRIMEIRO', 'CREDENCIAMENTO'],
+      ['FISCALIZAÇÃO DE', 'RENOVAÇÃO DE', 'CREDENCIAMENTO'],
+      ['FISCALIZAÇÃO DE', 'APURAÇÃO DE', 'DENÚNCIA'],
+      ['FISCALIZAÇÃO', 'DE FORÇA', 'TAREFA'],
+      ['FISCALIZAÇÃO', 'DE', 'APOIO']
+    ];
+    function registrarNatureza(mapa, nat) {
+      if (!nat) return;
+      const k = String(nat).trim().toUpperCase();
+      if (Object.prototype.hasOwnProperty.call(mapa, k)) mapa[k]++;
+    }
+
+    function dadosJetonValoresDoCiclo(c) {
+      try {
+        if (!c || !c.dataAbertura || !c.dataFechamento) return null;
+        const pA = String(c.dataAbertura).split('-'), pF = String(c.dataFechamento).split('-');
+        if (pA.length !== 3 || pF.length !== 3) return null;
+        const label = `${pA[2]}/${pA[1]} A ${pF[2]}/${pF[1]}`;
+        const banco = JSON.parse(localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}') || {};
+        const partes = String(c.recebimentoEm || '').split('/');
+        const mes = (partes[0] || '').trim().toUpperCase(), ano = (partes[1] || '').trim();
+        const achados = [];
+        Object.keys(banco).forEach(a => (banco[a] || []).forEach(i => { if (i && i.ciclo === label) achados.push({ a, i }); }));
+        const alvo = achados.find(x => x.a === ano && (!mes || x.i.mesRecebimento === mes)) || achados.find(x => x.a === ano)
+          || achados.find(x => !mes || x.i.mesRecebimento === mes) || achados[0];
+        if (!alvo || !alvo.i) return null;
+        const d = alvo.i;
+        const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+        const jc = num(d.jetcontrol), cc = num(d.contracheque), dg = num(d.dgad), diff = cc - jc;
+        let status = 'SEM JETON';
+        if (jc === 0 && cc === 0) status = 'SEM JETON';
+        else if (diff < 0) status = 'JETON EM DÉFICIT';
+        else if (diff === 0) status = 'JETON CORRETO';
+        else status = 'JETON EM SUPERÁVIT';
+        return { jc, cc, dg, diff, status };
+      } catch (_) { return null; }
+    }
+
+    function itensJornadaVisiveisDaEscalaObj(esc, extras) {
+      const mapaRot = {
+        diariaAlimentacao: 'DIÁRIA DE ALIMENTAÇÃO',
+        diariaPernoite: 'DIÁRIA DE PERNOITE',
+        diariaTraslado: 'DIÁRIA DE TRASLADO',
+        auxAlimentacao: 'AUXÍLIO ALIMENTAÇÃO',
+        auxTransporte: 'AUXÍLIO TRANSPORTE'
+      };
+      const itens = [];
+      let totalAuxDec = 0, totalDiaDec = 0;
+      ITENS_STATUS.forEach(i => {
+        const st = statusItemEscala(esc, i.chave);
+        if (st === 'pend') return; // exclui NÃO PERCEPTÍVEL
+        const v = parseFloat(extras[i.chave]) || 0;
+        if (i.tipo === 'diaria') totalDiaDec += v; else totalAuxDec += v;
+        itens.push({ rotulo: mapaRot[i.chave], valor: v, status: st });
+      });
+      return { itens, totalAuxDec, totalDiaDec };
+    }
+
     function aliquotaIRDoCiclo(c) {
       const padrao = { pct: 22, informada: false };
       try {
@@ -1378,6 +1463,21 @@
         const kmTxt = extrairCampoPorRotulo(card, 'LOGÍSTICA/DESLOCAMENTO:');
         const kmRodados = kmTxt ? (parseFloat(String(kmTxt).replace(/[^\d,]/g, '').replace(',', '.')) || 0) : 0;
 
+        // Extrai itens do card JORNADA excluindo o que for NÃO PERCEPTÍVEL
+        const itensJornada = [];
+        let totalAuxDec = 0, totalDiaDec = 0;
+        ['DIÁRIA DE ALIMENTAÇÃO:', 'DIÁRIA DE PERNOITE:', 'DIÁRIA DE TRASLADO:', 'AUXÍLIO ALIMENTAÇÃO:', 'AUXÍLIO TRANSPORTE:'].forEach(rot => {
+          const forte = Array.from(card.querySelectorAll('div > strong')).find(f => f.textContent.trim() === rot);
+          if (!forte || !forte.parentElement) return;
+          const full = forte.parentElement.textContent.toUpperCase();
+          if (/N[ÃA]O\s+PERCEPT/.test(full)) return;
+          const st = /N[ÃA]O\s+RECEB/.test(full) ? 'nao' : 'rec';
+          const sp = forte.nextElementSibling;
+          const v = sp ? parseMoeda(sp.textContent) : 0;
+          if (/DI[ÁA]RIA/.test(rot)) totalDiaDec += v; else totalAuxDec += v;
+          itensJornada.push({ rotulo: rot.replace(/:$/, ''), valor: v, status: st });
+        });
+
         lista.push({
           data: dataTexto,
           cicloNome: nomeCiclo,
@@ -1395,7 +1495,10 @@
           valorRealAposIR,
           horarioSaida,
           horarioChegada,
-          locais: locaisCard
+          locais: locaisCard,
+          itensJornada,
+          totalAuxDec,
+          totalDiaDec
         });
       });
 
@@ -1824,6 +1927,8 @@
       const listaCiclosProcessados = [];
       const listaEscalasDetalhadas = [];
       const contagemLocais = {};
+      const contagemNaturezas = {};
+      NATUREZAS_ATIVIDADE.forEach(n => { contagemNaturezas[n] = 0; });
 
       ciclosFechados.forEach((ciclo, idx) => {
         const aliqCiclo = aliquotaIRDoCiclo(ciclo).pct / 100;
@@ -1963,13 +2068,38 @@
         const valorMedioHoraCiclo = parseMoeda(extrairTextoHtml(ciclo.receitas, '#recValorMedioHora')) * fatorRealCiclo;
         const valorRealDeJetonCiclo = (jetonBrutoCiclo - descontoIRCicloNovo) + diariasRecebivelCiclo + auxiliosRecebivelCiclo;
 
+        // Contabiliza naturezas do ciclo fechado (via escalasData ou fallback HTML)
+        if (Array.isArray(ciclo.escalasData) && ciclo.escalasData.length) {
+          ciclo.escalasData.forEach(e => {
+            if (!e || e.homeOffice === true) return;
+            ['Manha', 'Tarde', 'Noite'].forEach(P => {
+              registrarNatureza(contagemNaturezas, e['natureza' + P]);
+              (e['atividadesExtras' + P] || []).forEach(a => { if (a) registrarNatureza(contagemNaturezas, a.natureza); });
+            });
+          });
+        } else if (ciclo.escalas) {
+          const tmpNat = document.createElement('div'); tmpNat.innerHTML = ciclo.escalas;
+          tmpNat.querySelectorAll('p').forEach(p => {
+            const st = p.querySelector('strong');
+            if (st && /^NATUREZA(\s*\(\d+ª ATIVIDADE\))?:$/.test(st.textContent.trim())) {
+              registrarNatureza(contagemNaturezas, p.textContent.replace(st.textContent, '').trim());
+            }
+          });
+        }
+        const jvCiclo = dadosJetonValoresDoCiclo(ciclo);
+
         listaCiclosProcessados.push({
           num: ciclo.numero || (idx + 1),
           nome: nomeCicloProcessado,
+          dataAbertura: ciclo.dataAbertura || '',
+          dataFechamento: ciclo.dataFechamento || '',
+          recebimentoEm: ciclo.recebimentoEm || '',
           periodo: `${ciclo.dataAbertura || 'Abertura'} (${ciclo.recebimentoEm || 'Encerrado'})`,
           horas: metricasEscalas.horasTrabalhadas,
           escalas: (Array.isArray(ciclo.escalasData) && ciclo.escalasData.length) ? ciclo.escalasData.filter(e => e.homeOffice !== true).length : metricasEscalas.totalEscalas,
           jetonBruto: jetonBrutoCiclo,
+          valorDiarias: diariasCiclo,
+          valorAuxilios: auxiliosCiclo,
           diariasEAuxilios: diariasCiclo + auxiliosCiclo,
           receitaLiquida: receitaLiquidaCiclo,
           receitaBruta: totalBrutoCiclo,
@@ -1990,6 +2120,7 @@
           valorMedioAtividade: valorMedioAtividadeCiclo,
           valorMedioHora: valorMedioHoraCiclo,
           valorRealDeJeton: valorRealDeJetonCiclo,
+          jv: jvCiclo,
           status: 'FECHADO'
         });
 
@@ -2103,7 +2234,15 @@
               (escala['atividadesExtras' + P] || []).forEach(a => { if (a && a.local) ls.push(String(a.local).trim()); });
             });
             return ls.filter((l, i) => l && ls.indexOf(l) === i);
+          })(),
+          ...(() => {
+            const jvInfo = itensJornadaVisiveisDaEscalaObj(escala, compDetalhe.extras);
+            return { itensJornada: jvInfo.itens, totalAuxDec: jvInfo.totalAuxDec, totalDiaDec: jvInfo.totalDiaDec };
           })()
+        });
+        ['Manha', 'Tarde', 'Noite'].forEach(P => {
+          registrarNatureza(contagemNaturezas, escala['natureza' + P]);
+          (escala['atividadesExtras' + P] || []).forEach(a => { if (a) registrarNatureza(contagemNaturezas, a.natureza); });
         });
         }
 
@@ -2321,11 +2460,17 @@
       listaCiclosProcessados.push({
         num: (ciclosFechados.length + 1) + ' (Aberto)',
         nome: nomeCicloVigente,
+        dataAbertura: cicloVigenteDadosPrevia.dataAbertura || '',
+        dataFechamento: cicloVigenteDadosPrevia.dataFechamento || '',
+        recebimentoEm: cicloVigenteDadosPrevia.recebimentoEm || '',
         periodo: 'Ciclo Vigente em Aberto',
         horas: horasVigente,
         escalas: escalasVigentes.filter(e => e.homeOffice !== true).length,
         jetonBruto: jetonBrutoVigente,
+        valorDiarias: diariasVigente,
+        valorAuxilios: auxiliosVigente,
         diariasEAuxilios: diariasVigente + auxiliosVigente,
+        jv: dadosJetonValoresDoCiclo(cicloVigenteDadosPrevia),
         receitaLiquida: receitaLiquidaVigente,
         receitaBruta: totalBrutoVigente,
         rendimentoHora: rendimentoHoraVigente,
@@ -2416,10 +2561,12 @@
       const top3DescontoIR = top3PorTipologia('valorDescontoIR');
 
       renderizarGraficoEvolucao(listaCiclosProcessados);
-      renderizarGraficoComposicao('chartComposicaoReceita', 'composicaoValorFinal', 'composicaoBruta', 'JETON BRUTO',
-        acumuladoGeral.jetonBruto, acumuladoGeral.auxiliosRecebivel, acumuladoGeral.diariasRecebivel);
-      renderizarGraficoComposicao('chartComposicaoReceitaLiquida', 'composicaoLiquidaValorFinal', 'composicaoLiquida', 'JETON LÍQUIDO',
-        acumuladoGeral.jetonBruto - acumuladoGeral.descontoIR, acumuladoGeral.auxiliosRecebivel, acumuladoGeral.diariasRecebivel);
+      renderizarGraficoComposicaoUnificada(
+        acumuladoGeral.jetonBruto,
+        acumuladoGeral.jetonBruto - acumuladoGeral.descontoIR,
+        acumuladoGeral.auxiliosRecebivel,
+        acumuladoGeral.diariasRecebivel
+      );
       renderizarGraficoTipologia(acumuladoGeral.simples, acumuladoGeral.dobrada, acumuladoGeral.tripla, acumuladoGeral.quadrupla);
       renderizarGraficoTurnos(acumuladoGeral.turnos);
       renderizarGraficoFuncoes(acumuladoGeral.funcoes);
@@ -2429,6 +2576,7 @@
       renderizarGraficoSunburst(listaEscalasDetalhadas);
 
       renderizarGraficoLocais(top6Locais);
+      renderizarGraficoNaturezas(contagemNaturezas);
       renderizarGraficoGanhoCiclos(top3MaiorGanho);
       renderizarGraficoAtividadePorCiclo('chartAtividadeSimples', 'simples', top3Simples, 'simples', '#3b82f6', 'Atividades Simples');
       renderizarGraficoAtividadePorCiclo('chartAtividadeDobradas', 'dobradas', top3Dobradas, 'dobrada', '#06b6d4', 'Atividades Dobradas');
@@ -2455,10 +2603,16 @@
 
       // Informações abaixo de cada indicador (configuradas em INFO_ABAIXO_GRAFICOS)
       renderizarInfoAbaixoGrafico('chartEvolucaoCiclos', listaCiclosProcessados);
-      renderizarInfoAbaixoGrafico('charttop3Horas', top3Horas);
       renderizarInfoAbaixoGrafico('chartGanhoCiclos', top3MaiorGanho);
+      renderizarInfoAbaixoGrafico('chartAtividadeSimples', top3Simples);
+      renderizarInfoAbaixoGrafico('chartAtividadeDobradas', top3Dobradas);
+      renderizarInfoAbaixoGrafico('chartAtividadeTriplas', top3Triplas);
+      renderizarInfoAbaixoGrafico('chartAtividadeQuadruplas', top3Quadruplas);
+      renderizarInfoAbaixoGrafico('charttop3HomeOffices', top3HomeOffices);
+      renderizarInfoAbaixoGrafico('charttop3Horas', top3Horas);
       renderizarInfoAbaixoGrafico('charttop3ValorRealJetonEscala', top3ValorRealJetonEscala);
       renderizarInfoAbaixoGrafico('charttop3ValorHora', top3ValorHora);
+      renderizarInfoAbaixoGrafico('charttop3Atividades', top3Atividades);
       renderizarInfoAbaixoGrafico('charttop3ValorRealJetonCiclo', top3ValorRealJetonCiclo);
       renderizarInfoAbaixoGrafico('charttop3ValorMedioEscala', top3ValorMedioEscala);
       renderizarInfoAbaixoGrafico('charttop3ValorMedioAtividade', top3ValorMedioAtividade);
@@ -2549,7 +2703,7 @@
     // A legenda passa a ocupar exatamente a mesma faixa horizontal da área do gráfico (a dos cards abaixo).
     // Para outro gráfico usar o mesmo alinhamento, adicione o id dele na lista.
     // ============================================================================
-    const LEGENDA_ALINHADA_COM_CARDS = ['chartGanhoCiclos'];
+    const LEGENDA_ALINHADA_COM_CARDS = ['chartGanhoCiclos', 'chartComposicaoReceita'];
     const FONTE_LEGENDA_ALINHADA = 11; // tamanho máximo (px); diminui sozinho (até 7) se a legenda não couber na largura dos cards
     if (window.Chart && Chart.register) {
       Chart.register({
@@ -3254,34 +3408,80 @@
       });
     }
 
-    function renderizarGraficoComposicao(canvasId, valorFinalId, chaveInstancia, rotuloJeton, jeton, auxiliosRecebivel, diariasRecebivel) {
-      const ctx = document.getElementById(canvasId).getContext('2d');
-      if (graficosExtras[chaveInstancia]) graficosExtras[chaveInstancia].destroy();
+    function renderizarGraficoComposicaoUnificada(jetonBruto, jetonLiquido, auxiliosRecebivel, diariasRecebivel) {
+      const ctx = document.getElementById('chartComposicaoReceita').getContext('2d');
+      if (graficosExtras.composicaoUnificada) graficosExtras.composicaoUnificada.destroy();
 
-      const elValorFinal = document.getElementById(valorFinalId);
-      if (elValorFinal) { const totComp = jeton + auxiliosRecebivel + diariasRecebivel; elValorFinal.textContent = formatMoeda(totComp); elValorFinal.style.color = corMoedaDash(totComp, '#34d399'); }
+      const totalBruta = jetonBruto + auxiliosRecebivel + diariasRecebivel;
+      const totalLiquida = jetonLiquido + auxiliosRecebivel + diariasRecebivel;
 
-      graficosExtras[chaveInstancia] = new Chart(ctx, {
+      const elBruta = document.getElementById('composicaoValorFinal');
+      if (elBruta) { elBruta.textContent = formatMoeda(totalBruta); elBruta.style.color = corMoedaDash(totalBruta, '#34d399'); }
+      const elLiquida = document.getElementById('composicaoLiquidaValorFinal');
+      if (elLiquida) { elLiquida.textContent = formatMoeda(totalLiquida); elLiquida.style.color = corMoedaDash(totalLiquida, '#34d399'); }
+
+      graficosExtras.composicaoUnificada = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: [rotuloJeton, 'AUXÍLIOS RECEBIDOS', 'DIÁRIAS RECEBIDAS'],
+          labels: ['JETON BRUTO', 'AUXÍLIOS RECEBIDOS', 'DIÁRIAS RECEBIDAS'],
+          datasets: [
+            { label: 'RECEITA BRUTA', data: [jetonBruto, auxiliosRecebivel, diariasRecebivel], backgroundColor: '#3b82f6', borderRadius: 6 },
+            { label: 'RECEITA LÍQUIDA', data: [jetonLiquido, auxiliosRecebivel, diariasRecebivel], backgroundColor: '#10b981', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          formatarValorIndicador: (v) => formatMoeda(v),
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#f8fafc', padding: 15 } },
+            tooltip: { callbacks: { label: (item) => `${item.dataset.label}: ${formatMoeda(item.parsed.y)}` } }
+          },
+          scales: {
+            y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', callback: (v) => formatMoeda(v) } },
+            x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+          }
+        }
+      });
+    }
+
+    function renderizarGraficoNaturezas(contagemNaturezas) {
+      const cv = document.getElementById('chartNaturezas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      if (graficosExtras.naturezas) graficosExtras.naturezas.destroy();
+
+      const dados = NATUREZAS_ATIVIDADE.map(n => contagemNaturezas[n] || 0);
+      const cores = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+
+      graficosExtras.naturezas = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: LABELS_NATUREZA_3L,
           datasets: [{
-            label: 'VALOR (R$)',
-            data: [jeton, auxiliosRecebivel, diariasRecebivel],
-            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'],
+            label: 'ATIVIDADES',
+            data: dados,
+            backgroundColor: cores,
             borderRadius: 6
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: { callbacks: { label: (item) => formatMoeda(item.parsed.y) } }
-          },
+          plugins: { legend: { display: false } },
           scales: {
-            y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', callback: (v) => formatMoeda(v) } },
-            x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+            y: { beginAtZero: true, grid: { color: '#334155' }, ticks: { color: '#94a3b8', stepSize: 1, precision: 0 } },
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: '#94a3b8',
+                autoSkip: false,
+                minRotation: 32,
+                maxRotation: 38,
+                padding: 6,
+                font: { size: 9, weight: 'bold' }
+              }
+            }
           }
         }
       });
@@ -3559,64 +3759,105 @@
     // 'ciclo' na lista = mostra o título (data + período do ciclo) acima do quadro. Nos gráficos de ciclos o período
     // já aparece embaixo de cada barra; para repeti-lo no quadro, acrescente 'ciclo' no início da lista.
     // ============================================================
-    // Sequência padrão dos dados de ciclo exibidos abaixo dos indicadores
-    const SEQ_CICLO = ['escalas', 'homeOffices', 'atividades', 'perda', 'receitaBruta', 'aliquotaIR', 'descontoIR',
-                       'auxPercebiveis', 'auxRecebidos', 'auxNaoRecebidos', 'receitaLiquida'];
-    // tipo 'ciclo'  : "campos" = dados do próprio ciclo.
-    // tipo 'escala' : "campos" = dados da escala; "camposCiclo" = dados do ciclo a que a escala pertence (sob o rótulo "DADOS DO CICLO").
-    //                 Para exibir só os dados da escala, use camposCiclo: [].
+    // Sequência padrão completa dos dados de ciclo exibidos abaixo dos indicadores
+    const SEQ_CICLO = [
+      'ciclo',
+      'simples', 'dobrada', 'tripla', 'quadrupla',
+      'escalas', 'atividades', 'horas', 'homeOffices', 'horasHO', 'kmRodados',
+      'jetonBruto', 'receitaBruta', 'valorDiarias', 'valorAuxilios',
+      'auxPercebiveis', 'auxRecebidos', 'auxNaoRecebidos', 'perda',
+      'aliquotaIR', 'descontoIR', 'receitaLiquida',
+      'valorMedioEscala', 'valorMedioAtividade', 'valorMedioHora',
+      'jvJetcontrol', 'jvContracheque', 'jvDgad', 'jvBalanco', 'jvStatus'
+    ];
+    // Sequência padrão completa dos dados da escala (Jornada sem o que for não perceptível)
+    const SEQ_ESCALA = [
+      'dataEscala', 'horario', 'locais',
+      'jetonBruto', 'itensJornada', 'auxPerceptivelEsc', 'diariasPerceptivelEsc',
+      'atividades', 'horas', 'valorHora', 'kmRodados',
+      'valorDiarioTotal', 'aliquotaIR', 'descontoIR', 'valorRealAposIR'
+    ];
     const INFO_ABAIXO_GRAFICOS = {
       chartEvolucaoCiclos:           { tipo: 'ciclo',  campos: SEQ_CICLO },
       chartGanhoCiclos:              { tipo: 'ciclo',  campos: SEQ_CICLO },
-      charttop3Horas:                { tipo: 'escala', campos: ['ciclo'], camposCiclo: SEQ_CICLO },
-      charttop3ValorRealJetonEscala: { tipo: 'escala', campos: ['ciclo', 'atividades', 'horas', 'valorHora', 'valorDiarioTotal', 'aliquotaIR', 'descontoIR'], camposCiclo: SEQ_CICLO },
-      charttop3ValorHora:            { tipo: 'escala', campos: ['ciclo', 'atividades', 'horas'], camposCiclo: SEQ_CICLO },
-      charttop3SaidaCedo:            { tipo: 'escala', campos: ['ciclo', 'horario', 'locais', 'valorHora', 'valorRealAposIR'], camposCiclo: SEQ_CICLO },
-      charttop3ChegadaTarde:         { tipo: 'escala', campos: ['ciclo', 'horario', 'locais', 'valorHora', 'valorRealAposIR'], camposCiclo: SEQ_CICLO },
+      chartAtividadeSimples:         { tipo: 'ciclo',  campos: SEQ_CICLO },
+      chartAtividadeDobradas:        { tipo: 'ciclo',  campos: SEQ_CICLO },
+      chartAtividadeTriplas:         { tipo: 'ciclo',  campos: SEQ_CICLO },
+      chartAtividadeQuadruplas:      { tipo: 'ciclo',  campos: SEQ_CICLO },
+      charttop3HomeOffices:          { tipo: 'ciclo',  campos: SEQ_CICLO },
       charttop3ValorRealJetonCiclo:  { tipo: 'ciclo',  campos: SEQ_CICLO },
       charttop3ValorMedioEscala:     { tipo: 'ciclo',  campos: SEQ_CICLO },
       charttop3ValorMedioAtividade:  { tipo: 'ciclo',  campos: SEQ_CICLO },
       charttop3ValorMedioHora:       { tipo: 'ciclo',  campos: SEQ_CICLO },
       charttop3DescontoIR:           { tipo: 'ciclo',  campos: SEQ_CICLO },
-      charttop3KmEscala:             { tipo: 'escala', campos: ['ciclo', 'horario', 'locais', 'kmRodados'], camposCiclo: SEQ_CICLO },
-      charttop3KmCiclo:              { tipo: 'ciclo',  campos: ['ciclo', 'kmRodados', ...SEQ_CICLO] }
+      charttop3KmCiclo:              { tipo: 'ciclo',  campos: SEQ_CICLO },
+      charttop3Horas:                { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
+      charttop3ValorRealJetonEscala: { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
+      charttop3ValorHora:            { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
+      charttop3SaidaCedo:            { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
+      charttop3ChegadaTarde:         { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
+      charttop3KmEscala:             { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
+      charttop3Atividades:           { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO }
     };
     let cicloPorNomeDash = {};
-    // CORES DOS DADOS ABAIXO DOS INDICADORES (Tailwind): troque só o hexadecimal
-    const COR_IR = '#f87171';      // red-400      (desconto IR, não recebidos)
-    const COR_LIQ = '#34d399';     // emerald-400  (receita líquida)
-    const COR_VERDE = '#34d399';   // emerald-400  (valor por hora trabalhada, valor diário total, receita bruta)
-    const COR_PERDA = '#f87171';   // red-400      (perda de rendimento)
-    const COR_AMBAR = '#fbbf24';   // amber-400    (auxílios e diárias percebíveis)
-    const COR_KM = '#38bdf8';      // sky-400     (logística/deslocamento)
-    const COR_BRANCO = '#f8fafc';  // branco       (auxílios e diárias recebidos quando R$ 0,00)
+    // CORES PADRONIZADAS DO SISTEMA
+    const COR_IR = '#f87171';      // red-400      (desconto IR, alíquota IR, perda, não recebidos, déficit)
+    const COR_LIQ = '#34d399';     // emerald-400  (receita líquida, jeton bruto/líquido, valores > 0)
+    const COR_VERDE = '#34d399';   // emerald-400
+    const COR_PERDA = '#f87171';   // red-400
+    const COR_AMBAR = '#fbbf24';   // amber-400    (auxílios/diárias > 0, DGAD)
+    const COR_CIANO = '#22d3ee';   // cyan-400     (contracheque, superávit)
+    const COR_KM = '#38bdf8';      // sky-400      (logística/deslocamento)
+    const COR_ZERO = '#cbd5e1';    // slate-300    (valores = R$ 0,00)
+    const COR_BRANCO = '#f8fafc';  // branco
+    const corM = (v, cor) => Math.abs(Number(v) || 0) < 0.005 ? COR_ZERO : cor;
+
     const CAMPOS_INFO_CICLO = {
+      simples:          { rotulo: 'ATIVIDADES SIMPLES',                   valor: c => String(c.simples || 0) },
+      dobrada:          { rotulo: 'ATIVIDADES DOBRADAS',                  valor: c => String(c.dobrada || 0) },
+      tripla:           { rotulo: 'ATIVIDADES TRIPLAS',                   valor: c => String(c.tripla || 0) },
+      quadrupla:        { rotulo: 'ATIVIDADES QUÁDRUPLAS',                valor: c => String(c.quadrupla || 0) },
       escalas:          { rotulo: 'QTD. DE ESCALAS',                      valor: c => String(c.escalas || 0) },
-      homeOffices:      { rotulo: 'QTD. DE HOME OFFICES',                 valor: c => String(c.homeOffices || 0) },
       atividades:       { rotulo: 'QTD. DE ATIVIDADES',                   valor: c => String(c.qtdAtividades || 0) },
       horas:            { rotulo: 'QTD. DE HORAS TRABALHADAS',            valor: c => formatarHorasDecimal(c.horas || 0) },
-      valorMedioHora:   { rotulo: 'VALOR POR HORA TRABALHADA',            valor: c => formatMoeda(c.valorMedioHora || 0), cor: COR_VERDE },
-      perda:            { rotulo: 'PERDA DE RENDIMENTO (HOME OFFICE)',    valor: c => formatMoeda(c.perdaRendimentoHomeOffice || 0), cor: COR_PERDA },
-      receitaBruta:     { rotulo: 'RECEITA BRUTA',                        valor: c => formatMoeda(c.receitaBruta || 0), cor: COR_VERDE },
-      aliquotaIR:       { rotulo: 'ALÍQUOTA IR',                         valor: c => formatarAliquotaIR(c.aliquotaIR != null ? c.aliquotaIR : 22) + '%', cor: COR_BRANCO },
-      descontoIR:       { rotulo: 'DESCONTO IR',                          valor: c => formatMoeda(c.valorDescontoIR != null ? c.valorDescontoIR : (c.descontoIR || 0)), cor: COR_IR },
-      receitaLiquida:   { rotulo: 'RECEITA LÍQUIDA',                      valor: c => formatMoeda(c.receitaLiquida || 0), cor: COR_LIQ },
-      auxPercebiveis:   { rotulo: 'AUXÍLIOS E DIÁRIAS PERCEBÍVEIS',       valor: c => formatMoeda(c.diariasEAuxilios || 0), cor: COR_AMBAR },
-      auxRecebidos:     { rotulo: 'AUXÍLIOS E DIÁRIAS RECEBIDOS',         valor: c => formatMoeda(c.diariasEAuxiliosRecebiveis || 0), cor: c => (c.diariasEAuxiliosRecebiveis || 0) > 0 ? COR_VERDE : COR_BRANCO },
-      kmRodados:        { rotulo: 'LOGÍSTICA/DESLOCAMENTO',            valor: c => formatarKmDash(c.kmRodados || 0), cor: COR_KM },
-      auxNaoRecebidos:  { rotulo: 'AUXÍLIOS E DIÁRIAS NÃO RECEBIDOS',     valor: c => formatMoeda(c.diariasEAuxiliosNaoRecebiveis || 0), cor: COR_IR }
+      homeOffices:      { rotulo: 'QTD. DE HOME OFFICES',                 valor: c => String(c.homeOffices || 0) },
+      horasHO:          { rotulo: 'HORAS DE HOME OFFICE (REUNIÃO)',       valor: c => formatarHorasDecimal((c.minutosHomeOfficeReuniao || 0) / 60) },
+      kmRodados:        { rotulo: 'LOGÍSTICA/DESLOCAMENTO',               valor: c => formatarKmDash(c.kmRodados || 0), cor: COR_KM },
+      jetonBruto:       { rotulo: 'VALOR TOTAL DE JETON',                 valor: c => formatMoeda(c.jetonBruto || 0), cor: c => corM(c.jetonBruto, COR_VERDE) },
+      receitaBruta:     { rotulo: 'RECEITA BRUTA',                        valor: c => formatMoeda(c.receitaBruta || 0), cor: c => corM(c.receitaBruta, COR_VERDE) },
+      valorDiarias:     { rotulo: 'VALOR DAS DIÁRIAS',                    valor: c => formatMoeda(c.valorDiarias || 0), cor: c => corM(c.valorDiarias, COR_AMBAR) },
+      valorAuxilios:    { rotulo: 'VALOR DOS AUXÍLIOS',                   valor: c => formatMoeda(c.valorAuxilios || 0), cor: c => corM(c.valorAuxilios, COR_AMBAR) },
+      auxPercebiveis:   { rotulo: 'AUXÍLIOS E DIÁRIAS PERCEPTÍVEIS',      valor: c => formatMoeda(c.diariasEAuxilios || 0), cor: c => corM(c.diariasEAuxilios, COR_AMBAR) },
+      auxRecebidos:     { rotulo: 'AUXÍLIOS E DIÁRIAS RECEBIDOS',         valor: c => formatMoeda(c.diariasEAuxiliosRecebiveis || 0), cor: c => corM(c.diariasEAuxiliosRecebiveis, COR_AMBAR) },
+      auxNaoRecebidos:  { rotulo: 'AUXÍLIOS E DIÁRIAS NÃO RECEBIDOS',     valor: c => formatMoeda(c.diariasEAuxiliosNaoRecebiveis || 0), cor: c => corM(c.diariasEAuxiliosNaoRecebiveis, COR_IR) },
+      perda:            { rotulo: 'PERDA DE RENDIMENTO (HOME OFFICE)',    valor: c => formatMoeda(c.perdaRendimentoHomeOffice || 0), cor: c => corM(c.perdaRendimentoHomeOffice, COR_PERDA) },
+      aliquotaIR:       { rotulo: 'ALÍQUOTA IR',                          valor: c => formatarAliquotaIR(c.aliquotaIR != null ? c.aliquotaIR : 22) + '%', cor: COR_IR },
+      descontoIR:       { rotulo: 'DESCONTO IR',                          valor: c => formatMoeda(c.valorDescontoIR != null ? c.valorDescontoIR : (c.descontoIR || 0)), cor: c => corM(c.valorDescontoIR != null ? c.valorDescontoIR : c.descontoIR, COR_IR) },
+      receitaLiquida:   { rotulo: 'RECEITA LÍQUIDA',                      valor: c => formatMoeda(c.receitaLiquida || 0), cor: c => corM(c.receitaLiquida, COR_LIQ) },
+      valorMedioEscala: { rotulo: 'VALOR MÉDIO POR ESCALA',               valor: c => formatMoeda(c.valorMedioEscala || 0), cor: c => corM(c.valorMedioEscala, COR_VERDE) },
+      valorMedioAtividade: { rotulo: 'VALOR MÉDIO POR ATIVIDADE',         valor: c => formatMoeda(c.valorMedioAtividade || 0), cor: c => corM(c.valorMedioAtividade, COR_VERDE) },
+      valorMedioHora:   { rotulo: 'VALOR MÉDIO POR HORA TRABALHADA',      valor: c => formatMoeda(c.valorMedioHora || 0) + ' /H', cor: c => corM(c.valorMedioHora, COR_VERDE) },
+      jvJetcontrol:     { rotulo: 'JETON BRUTO (JETCONTROL)',             valor: c => c.jv ? formatMoeda(c.jv.jc) : '-', cor: c => c.jv ? corM(c.jv.jc, COR_VERDE) : '#64748b' },
+      jvContracheque:   { rotulo: 'JETON BRUTO (CONTRACHEQUE)',           valor: c => c.jv ? formatMoeda(c.jv.cc) : '-', cor: c => c.jv ? corM(c.jv.cc, COR_CIANO) : '#64748b' },
+      jvDgad:           { rotulo: 'JETON AUDITADO (DGAD)',                valor: c => c.jv ? formatMoeda(c.jv.dg) : '-', cor: c => c.jv ? corM(c.jv.dg, COR_AMBAR) : '#64748b' },
+      jvBalanco:        { rotulo: 'BALANÇO',                              valor: c => c.jv ? formatMoeda(c.jv.diff) : '-', cor: c => !c.jv ? '#64748b' : (c.jv.diff < 0 ? COR_IR : (c.jv.diff > 0 ? COR_CIANO : COR_ZERO)) },
+      jvStatus:         { rotulo: 'STATUS',                               valor: c => c.jv ? c.jv.status : 'NÃO LANÇADO', cor: c => !c.jv ? '#94a3b8' : (c.jv.status === 'JETON CORRETO' ? COR_VERDE : (c.jv.status === 'JETON EM DÉFICIT' ? COR_IR : (c.jv.status === 'JETON EM SUPERÁVIT' ? COR_CIANO : COR_ZERO))) }
     };
     const CAMPOS_INFO_ESCALA = {
+      dataEscala:       { rotulo: 'DATA DA ESCALA',                       valor: e => e.data || '-' },
       horario:          { rotulo: 'HORÁRIO',                              valor: e => `${e.horarioSaida || '-'} ÀS ${e.horarioChegada || '-'}` },
       locais:           { rotulo: 'LOCAIS',                               valor: e => (e.locais && e.locais.length) ? e.locais.join(' / ') : '-' },
+      jetonBruto:       { rotulo: 'VALOR DIÁRIO DO JETON',                valor: e => formatMoeda(e.jetonBruto || 0), cor: e => corM(e.jetonBruto, COR_VERDE) },
+      auxPerceptivelEsc:     { rotulo: 'VALOR DIÁRIO PERCEPTÍVEL DOS AUXÍLIOS', valor: e => formatMoeda(e.totalAuxDec || 0), cor: e => corM(e.totalAuxDec, COR_AMBAR), ocultarSeZero: true },
+      diariasPerceptivelEsc: { rotulo: 'VALOR DIÁRIO PERCEPTÍVEL DAS DIÁRIAS',  valor: e => formatMoeda(e.totalDiaDec || 0), cor: e => corM(e.totalDiaDec, COR_AMBAR), ocultarSeZero: true },
       atividades:       { rotulo: 'QTD. DE ATIVIDADES',                   valor: e => String(e.qtdAtividadesTotal != null ? e.qtdAtividadesTotal : (e.atividades || 0)) },
       horas:            { rotulo: 'QTD. DE HORAS TRABALHADAS',            valor: e => formatarHorasDecimal(e.horas || 0) },
-      valorHora:        { rotulo: 'VALOR POR HORA TRABALHADA',            valor: e => formatMoeda(e.valorHora || 0), cor: COR_VERDE },
-      valorDiarioTotal: { rotulo: 'VALOR DIÁRIO TOTAL',                   valor: e => formatMoeda(e.valorDiarioTotal != null ? e.valorDiarioTotal : e.jetonBruto), cor: COR_VERDE },
-      aliquotaIR:       { rotulo: 'ALÍQUOTA IR',                         valor: e => formatarAliquotaIR(e.aliquotaIR != null ? e.aliquotaIR : 22) + '%', cor: COR_BRANCO },
-      descontoIR:       { rotulo: 'VALOR DIÁRIO DO DESCONTO IR',          valor: e => formatMoeda(e.valorDescontoIR != null ? e.valorDescontoIR : e.jetonBruto * 0.22), cor: COR_IR },
+      valorHora:        { rotulo: 'VALOR POR HORA TRABALHADA',            valor: e => formatMoeda(e.valorHora || 0) + ' /H', cor: e => corM(e.valorHora, COR_VERDE) },
       kmRodados:        { rotulo: 'LOGÍSTICA/DESLOCAMENTO',               valor: e => formatarKmDash(e.kmRodados || 0), cor: COR_KM },
-      valorRealAposIR:  { rotulo: 'VALOR DIÁRIO REAL APÓS IR',            valor: e => formatMoeda(e.valorRealAposIR != null ? e.valorRealAposIR : e.jetonBruto * 0.78), cor: COR_LIQ }
+      valorDiarioTotal: { rotulo: 'VALOR DIÁRIO TOTAL',                   valor: e => formatMoeda(e.valorDiarioTotal != null ? e.valorDiarioTotal : e.jetonBruto), cor: e => corM(e.valorDiarioTotal != null ? e.valorDiarioTotal : e.jetonBruto, COR_VERDE) },
+      aliquotaIR:       { rotulo: 'ALÍQUOTA IR',                          valor: e => formatarAliquotaIR(e.aliquotaIR != null ? e.aliquotaIR : 22) + '%', cor: COR_IR },
+      descontoIR:       { rotulo: 'VALOR DIÁRIO DO DESCONTO IR',          valor: e => formatMoeda(e.valorDescontoIR != null ? e.valorDescontoIR : e.jetonBruto * 0.22), cor: e => corM(e.valorDescontoIR != null ? e.valorDescontoIR : e.jetonBruto * 0.22, COR_IR) },
+      valorRealAposIR:  { rotulo: 'VALOR DIÁRIO REAL APÓS IR',            valor: e => formatMoeda(e.valorRealAposIR != null ? e.valorRealAposIR : e.jetonBruto * 0.78), cor: e => corM(e.valorRealAposIR != null ? e.valorRealAposIR : e.jetonBruto * 0.78, COR_LIQ) }
     };
 
     // Alinhamento das informações com as barras (também após trocar o tipo do gráfico ou redimensionar a janela)
@@ -3657,21 +3898,41 @@
       [['infoFonte', '--info-fonte', 'px'], ['infoPaddingVertical', '--info-pad-v', 'px'], ['infoPaddingLateral', '--info-pad-h', 'px'], ['infoEspacoEntreCaixas', '--info-gap', 'px'], ['infoArredondamento', '--info-raio', 'px']]
         .forEach(([k, v, u]) => box.style.setProperty(v, visualDe(canvasId, k) + u));
       box.style.marginTop = '10px';
-      const comTitulo = cfg.campos.includes('ciclo');
+      const linhaCampo = (c, obj) => {
+        if (c.ocultarSeZero && Math.abs(parseMoeda(c.valor(obj))) < 0.005) return '';
+        const corRes = c.cor ? (typeof c.cor === 'function' ? c.cor(obj) : c.cor) : '';
+        return `<div style="margin-top:6px;color:#94a3b8;">${c.rotulo}</div><div style="font-weight:700;${corRes ? 'color:' + corRes + ';' : ''}">${escaparHtmlDash(c.valor(obj))}</div>`;
+      };
+      const htmlItensJornada = (e) => {
+        const its = Array.isArray(e.itensJornada) ? e.itensJornada : [];
+        return its.map(it => {
+          const corIt = Math.abs(Number(it.valor) || 0) < 0.005 ? COR_ZERO : (it.status === 'nao' ? COR_IR : COR_AMBAR);
+          const tag = it.status === 'nao' ? ' (NÃO RECEBIDO)' : ' (RECEBIDO)';
+          return `<div style="margin-top:6px;color:#94a3b8;">${escaparHtmlDash(it.rotulo)}</div><div style="font-weight:700;color:${corIt};">${escaparHtmlDash(formatMoeda(it.valor))}${tag}</div>`;
+        }).join('');
+      };
       box.innerHTML = lista.map(item => {
-        const titulo = !comTitulo ? '' : (cfg.tipo === 'escala'
-          ? `<div style="font-weight:800;color:#f8fafc;">${escaparHtmlDash(item.data)}</div><div style="color:#94a3b8;">${rotuloPeriodoHtml(item.cicloNome)}</div>`
-          : `<div style="font-weight:800;color:#f8fafc;">${rotuloPeriodoHtml(item.nome, item.num)}</div>`);
-        const linhaCampo = (c, obj) => `<div style="margin-top:6px;color:#94a3b8;">${c.rotulo}</div><div style="font-weight:700;${c.cor ? 'color:' + (typeof c.cor === 'function' ? c.cor(obj) : c.cor) + ';' : ''}">${escaparHtmlDash(c.valor(obj))}</div>`;
-        let linhas = cfg.campos.filter(k => k !== 'ciclo' && catalogo[k]).map(k => linhaCampo(catalogo[k], item)).join('');
-        if (cfg.tipo === 'escala' && cfg.camposCiclo && cfg.camposCiclo.length) {
-          const cic = cicloPorNomeDash[item.cicloNome];
-          if (cic) {
-            linhas += `<div style="margin-top:10px;padding-top:6px;border-top:1px solid #334155;font-weight:800;color:#f8fafc;">DADOS DO CICLO</div>`
-              + cfg.camposCiclo.filter(k => CAMPOS_INFO_CICLO[k]).map(k => linhaCampo(CAMPOS_INFO_CICLO[k], cic)).join('');
+        let corpo = '';
+        if (cfg.tipo === 'escala') {
+          corpo += `<div style="font-weight:900;color:#60a5fa;letter-spacing:.04em;margin-bottom:4px;">DADOS DA ESCALA</div>`;
+          corpo += cfg.campos.map(k => {
+            if (k === 'itensJornada') return htmlItensJornada(item);
+            return catalogo[k] ? linhaCampo(catalogo[k], item) : '';
+          }).join('');
+          if (cfg.camposCiclo && cfg.camposCiclo.length) {
+            const cic = cicloPorNomeDash[item.cicloNome];
+            if (cic) {
+              corpo += `<div style="margin-top:10px;padding-top:8px;border-top:2px solid #334155;font-weight:900;color:#60a5fa;letter-spacing:.04em;">DADOS DO CICLO</div>`;
+              corpo += `<div style="margin-top:4px;font-weight:800;color:#f8fafc;">${rotuloPeriodoHtml(cic.nome, cic.num)}</div>`;
+              corpo += cfg.camposCiclo.filter(k => k !== 'ciclo' && CAMPOS_INFO_CICLO[k]).map(k => linhaCampo(CAMPOS_INFO_CICLO[k], cic)).join('');
+            }
           }
+        } else {
+          corpo += `<div style="font-weight:900;color:#60a5fa;letter-spacing:.04em;margin-bottom:4px;">DADOS DO CICLO</div>`;
+          corpo += `<div style="font-weight:800;color:#f8fafc;">${rotuloPeriodoHtml(item.nome, item.num)}</div>`;
+          corpo += cfg.campos.filter(k => k !== 'ciclo' && catalogo[k]).map(k => linhaCampo(catalogo[k], item)).join('');
         }
-        return `<div style="background:#0f172a;border:1px solid #334155;border-radius:var(--info-raio, 10px);padding:var(--info-pad-v, 8px) var(--info-pad-h, 6px);text-align:center;font-size:var(--info-fonte, 11px);line-height:1.45;color:#e2e8f0;text-transform:uppercase;overflow-wrap:anywhere;">${titulo}${linhas}</div>`;
+        return `<div style="background:#0f172a;border:1px solid #334155;border-radius:var(--info-raio, 10px);padding:var(--info-pad-v, 8px) var(--info-pad-h, 6px);text-align:center;font-size:var(--info-fonte, 11px);line-height:1.45;color:#e2e8f0;text-transform:uppercase;overflow-wrap:anywhere;">${corpo}</div>`;
       }).join('');
       registrarInfoAlinhado(canvasId, box.id);
     }
@@ -3834,8 +4095,48 @@
       st.textContent = css;
     }
 
+    let ultimoHistoricoCiclos = [];
+    let ordHistoricoCiclos = { col: null, dir: 'asc' };
+
+    function valorOrdenacaoHistorico(c, col, idx) {
+      if (col === 'ciclo') return c.dataAbertura ? c.dataAbertura : String(idx).padStart(5, '0');
+      if (col === 'escalas') return c.escalas || 0;
+      if (col === 'ho') return c.homeOffices || 0;
+      if (col === 'minHO') return c.minutosHomeOfficeReuniao || 0;
+      if (col === 'perda') return c.perdaRendimentoHomeOffice || 0;
+      if (col === 'horas') return c.horas || 0;
+      if (col === 'rendimentoHora') return c.rendimentoHora || 0;
+      if (col === 'diAux') return c.diariasEAuxilios || 0;
+      if (col === 'rec') return c.diariasEAuxiliosRecebiveis || 0;
+      if (col === 'naoRec') return c.diariasEAuxiliosNaoRecebiveis || 0;
+      if (col === 'jetonBruto') return c.jetonBruto || 0;
+      if (col === 'bruta') return c.receitaBruta || 0;
+      if (col === 'ir') return c.descontoIR || 0;
+      if (col === 'receitaLiquida') return c.receitaLiquida || 0;
+      if (col === 'status') return c.status === 'VIGENTE' ? 1 : 0;
+      return idx;
+    }
+
+    function ordenarHistoricoCiclos(col) {
+      if (ordHistoricoCiclos.col === col) ordHistoricoCiclos.dir = ordHistoricoCiclos.dir === 'asc' ? 'desc' : 'asc';
+      else ordHistoricoCiclos = { col, dir: 'desc' };
+      renderizarTabelaCiclos(ultimoHistoricoCiclos);
+    }
+
+    function atualizarIconesHistorico() {
+      document.querySelectorAll('#table-ciclos-head [data-sort-col]').forEach(sp => {
+        const col = sp.getAttribute('data-sort-col');
+        if (ordHistoricoCiclos.col !== col) sp.innerHTML = '<i class="fa-solid fa-sort text-slate-600"></i>';
+        else sp.innerHTML = ordHistoricoCiclos.dir === 'asc'
+          ? '<i class="fa-solid fa-sort-up text-brand-400"></i>'
+          : '<i class="fa-solid fa-sort-down text-brand-400"></i>';
+      });
+    }
+
     function renderizarTabelaCiclos(listaCiclos) {
+      ultimoHistoricoCiclos = Array.isArray(listaCiclos) ? listaCiclos : [];
       aplicarColunasHistorico();
+      atualizarIconesHistorico();
       const tbody = document.getElementById('table-ciclos-body');
       const tfoot = document.getElementById('table-ciclos-foot');
       tbody.innerHTML = '';
@@ -3852,7 +4153,15 @@
       const cel = (txt, cor) => `<td style="font-weight: 700;${cor ? ` color: ${cor};` : ''}">${txt}</td>`;
       const T = { escalas: 0, ho: 0, minHO: 0, perda: 0, horas: 0, diAux: 0, naoRec: 0, rec: 0, jeton: 0, bruta: 0, ir: 0, liq: 0 };
 
-      listaCiclos.forEach((c) => {
+      const listaOrdenada = ordHistoricoCiclos.col
+        ? listaCiclos.map((c, idx) => ({ c, idx })).sort((a, b) => {
+            const va = valorOrdenacaoHistorico(a.c, ordHistoricoCiclos.col, a.idx);
+            const vb = valorOrdenacaoHistorico(b.c, ordHistoricoCiclos.col, b.idx);
+            const f = ordHistoricoCiclos.dir === 'asc' ? 1 : -1;
+            return va < vb ? -1 * f : (va > vb ? 1 * f : 0);
+          }).map(x => x.c)
+        : listaCiclos;
+      listaOrdenada.forEach((c) => {
         const tr = document.createElement('tr');
         const badgeClass = c.status === 'VIGENTE' ? 'badge-yellow' : 'badge-blue';
         const statusText = c.status === 'VIGENTE' ? 'EM ABERTO' : 'FECHADO';
@@ -3931,7 +4240,7 @@
 
     // Descrições abaixo do indicador, na horizontal.
     // Descrições do eixo X sempre retas (sem girar) em TODOS os gráficos, exceto os listados abaixo (comportamento automático).
-    const GRAFICOS_ROTULOS_X_AUTOMATICOS = ['chartLocaisFiscalizados'];
+    const GRAFICOS_ROTULOS_X_AUTOMATICOS = ['chartLocaisFiscalizados', 'chartNaturezas'];
     function montarConfigGrafico(snap, tipo) {
       const rotuloPlano = (l) => Array.isArray(l) ? l.join(' ') : l;
       const optsOrig = snap.options || {};

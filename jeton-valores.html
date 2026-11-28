@@ -260,11 +260,10 @@
       <form id="formLancamentoJeton" class="space-y-4" onsubmit="event.preventDefault(); salvarLancamento();">
         <div>
           <label class="block text-xs uppercase font-bold text-slate-400 mb-1">Ciclo *</label>
-          <!-- Toque no campo para ESCOLHER o ciclo numa lista (26/01 A 25/02 até 26/12 A 25/01):
-               o mês de recebimento correspondente (e o jeton bruto JETCONTROL, se houver dados) é carregado automaticamente -->
+          <!-- Toque no campo para selecionar um ciclo já registrado no sistema -->
           <div class="relative">
-            <input type="text" readonly id="formCiclo" onclick="abrirListaCiclosPadrao()"
-              placeholder="TOQUE PARA ESCOLHER O CICLO"
+            <input type="text" readonly id="formCiclo" onclick="abrirMenuPuxarCiclo()"
+              placeholder="TOQUE PARA SELECIONAR UM CICLO LANÇADO"
               class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-4 pr-10 py-2.5 text-white text-sm focus:outline-none cursor-pointer focus:border-brand-500 uppercase"
               required />
             <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
@@ -756,55 +755,6 @@
       if (m) m.remove();
     }
 
-    // ===== Lista fixa de ciclos (26/01 A 25/02 ... 26/12 A 25/01) para escolher no campo Ciclo =====
-    function fecharListaCiclosPadrao() { const m = document.getElementById('menuCiclosPadrao'); if (m) m.remove(); }
-    function abrirListaCiclosPadrao() {
-      fecharListaCiclosPadrao();
-      let fechados = [];
-      try { fechados = JSON.parse(localStorage.getItem(STORAGE_KEY_CICLOS_FECHADOS_JV) || '[]'); } catch (_) {}
-      const vigente = obterDadosSistema();
-      const banco = obterBancoDados();
-      // jeton bruto (JETCONTROL) do ciclo com este rótulo: o vigente ou o fechado mais recente
-      const dadosDoRotulo = (label) => {
-        if (vigente && vigente.ciclo === label) return { total: vigente.totalJeton, origem: 'VIGENTE' };
-        const c = fechados.slice().reverse().find(x => dadosDeCicloFechado(x).ciclo === label);
-        return c ? { total: dadosDeCicloFechado(c).totalJeton, origem: 'FECHADO' } : null;
-      };
-      const jaLancado = (c) => (banco[anoAtual] || []).some(i => i.ciclo === c.label && i.mesRecebimento === c.rec);
-      const atual = document.getElementById('formCiclo').value.trim();
-      const itens = LISTA_CICLOS_PADRAO.map((c, i) => {
-        const d = dadosDoRotulo(c.label);
-        return `<button type="button" data-i="${i}" class="item-ciclo-padrao w-full text-left ${c.label === atual ? 'bg-brand-600/20 border-brand-500' : 'bg-slate-900 border-slate-700'} hover:bg-slate-800 border rounded-xl p-3 transition">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-sm font-black text-blue-400 uppercase">${c.label}</span>
-            ${jaLancado(c) ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-900/50 text-emerald-400">Já lançado</span>' : ''}
-          </div>
-          <div class="text-[11px] text-slate-400 uppercase mt-1">Recebimento: <span class="text-white font-bold">${c.rec}</span>${d ? ` &nbsp;•&nbsp; Jeton JETCONTROL: <span class="${corValorMoeda(d.total, 'text-emerald-400')} font-bold">${formatMoeda(d.total)}</span>` : ''}</div>
-        </button>`;
-      }).join('');
-      const fundo = document.createElement('div');
-      fundo.id = 'menuCiclosPadrao';
-      fundo.className = 'fixed inset-0 z-[9999] bg-black/70 flex items-center justify-center p-4';
-      fundo.innerHTML = `<div class="bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col">
-        <div class="flex items-center justify-between p-4 border-b border-slate-800">
-          <h3 class="text-sm font-black uppercase text-white"><i class="fa-solid fa-list text-brand-500 mr-2"></i>Escolher ciclo</h3>
-          <button type="button" id="btnFecharCiclosPadrao" class="text-slate-400 hover:text-white px-2"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="p-4 space-y-2 overflow-y-auto">${itens}</div>
-      </div>`;
-      document.body.appendChild(fundo);
-      fundo.addEventListener('click', (ev) => { if (ev.target === fundo) fecharListaCiclosPadrao(); });
-      fundo.querySelector('#btnFecharCiclosPadrao').onclick = fecharListaCiclosPadrao;
-      fundo.querySelectorAll('.item-ciclo-padrao').forEach(btn => {
-        btn.onclick = () => {
-          const c = LISTA_CICLOS_PADRAO[parseInt(btn.dataset.i, 10)];
-          const d = dadosDoRotulo(c.label);
-          preencherFormularioLancamento({ ciclo: c.label, mesRecebimento: c.rec, totalJeton: d ? d.total : 0, irpf: irpfLancadoDoCiclo(c.label) }, 'CICLO ESCOLHIDO');
-          fecharListaCiclosPadrao();
-        };
-      });
-    }
-
     function abrirMenuPuxarCiclo() {
       fecharMenuPuxarCiclo();
       let ciclos = [];
@@ -834,10 +784,10 @@
           <button type="button" id="btnFecharMenuPuxar" class="text-slate-400 hover:text-white px-2"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="p-4 space-y-2 overflow-y-auto">
-          <button type="button" id="itemCicloVigente" class="w-full text-left bg-brand-600/20 hover:bg-brand-600/30 border border-brand-500/40 rounded-xl p-3 transition">
+          ${vigente.ciclo ? `<button type="button" id="itemCicloVigente" class="w-full text-left bg-brand-600/20 hover:bg-brand-600/30 border border-brand-500/40 rounded-xl p-3 transition">
             <div class="text-sm font-black text-white uppercase">Ciclo vigente (em andamento)</div>
-            <div class="text-[11px] text-slate-300 uppercase mt-1">${vigente.ciclo || 'Sem ciclo aberto'} &nbsp;•&nbsp; Jeton JETCONTROL: <span class="${corValorMoeda(vigente.totalJeton, 'text-emerald-400')} font-bold">${formatMoeda(vigente.totalJeton)}</span></div>
-          </button>
+            <div class="text-[11px] text-slate-300 uppercase mt-1">${vigente.ciclo} &nbsp;•&nbsp; Jeton JETCONTROL: <span class="${corValorMoeda(vigente.totalJeton, 'text-emerald-400')} font-bold">${formatMoeda(vigente.totalJeton)}</span></div>
+          </button>` : ''}
           <div class="text-[10px] font-bold uppercase text-slate-500 pt-2">Ciclos já fechados</div>
           ${linhas}
         </div>
@@ -846,7 +796,8 @@
 
       fundo.addEventListener('click', (ev) => {if (ev.target === fundo) fecharMenuPuxarCiclo();});
       fundo.querySelector('#btnFecharMenuPuxar').onclick = fecharMenuPuxarCiclo;
-      fundo.querySelector('#itemCicloVigente').onclick = () => {puxarDadosDoSistema(true); fecharMenuPuxarCiclo();};
+      const btnVig = fundo.querySelector('#itemCicloVigente');
+      if (btnVig) btnVig.onclick = () => {puxarDadosDoSistema(true); fecharMenuPuxarCiclo();};
       fundo.querySelectorAll('.item-ciclo-fechado').forEach(btn => {
         btn.onclick = () => {
           const c = ciclos.find(x => String(x.id) === btn.dataset.id);
@@ -966,8 +917,9 @@
       const impostoIrpf = document.getElementById('formImpostoIrpf').value.trim() ? desformatarMoeda(document.getElementById('formImpostoIrpf').value) : '';
 
       if (!ciclo) {
-        alert("ESCOLHA O CICLO NA LISTA.");
-        abrirListaCiclosPadrao();
+        if (window.JetAlerta) await JetAlerta.mostrar("SELECIONE UM CICLO JÁ REGISTRADO NO SISTEMA.", "Atenção");
+        else alert("SELECIONE UM CICLO JÁ REGISTRADO NO SISTEMA.");
+        abrirMenuPuxarCiclo();
         return;
       }
       // Campos obrigatórios, na ordem de cima para baixo a partir de Base cálculo IRPF:
@@ -1051,13 +1003,65 @@
       return `<span class="inline-flex items-center justify-center gap-2"><span class="font-black">#${num}</span><span>${ciclo}</span></span>`;
     }
 
+
+    // ===== Classificação crescente/decrescente clicando no título das colunas =====
+    let ordTabelaAno = { col: 'ciclo', dir: 'desc' };
+    const ordConsolidado = {};
+    const ORDEM_STATUS_JV = { 'JETON EM DÉFICIT': 1, 'SEM JETON': 2, 'JETON CORRETO': 3, 'JETON EM SUPERÁVIT': 4 };
+
+    function valorOrdenacaoJV(d, col, numCiclos) {
+      if (col === 'ciclo') return numCiclos.get(d) || 0;
+      if (col === 'mes') return MESES_NUM_JV.indexOf(String(d.mesRecebimento || '').trim().toUpperCase());
+      if (col === 'irpf') return String(d.irpf == null ? '' : d.irpf).trim() === '' ? -1 : parseIrpf(d.irpf);
+      if (col === 'jc') return formatNumeroFloat(d.jetcontrol);
+      if (col === 'jcL') return calcLiq(d.jetcontrol, d.irpf);
+      if (col === 'cc') return formatNumeroFloat(d.contracheque);
+      if (col === 'ccL') return calcLiq(d.contracheque, d.irpf);
+      if (col === 'dg') return formatNumeroFloat(d.dgad);
+      if (col === 'diff') return getDiff(d.jetcontrol, d.contracheque);
+      if (col === 'status') return ORDEM_STATUS_JV[getStatus(d.jetcontrol, d.contracheque).texto] || 0;
+      return 0;
+    }
+
+    function ordenarListaJV(lista, col, dir, numCiclos, extrair) {
+      const f = dir === 'asc' ? 1 : -1;
+      return lista.slice().sort((a, b) => {
+        const va = valorOrdenacaoJV(extrair ? extrair(a) : a, col, numCiclos);
+        const vb = valorOrdenacaoJV(extrair ? extrair(b) : b, col, numCiclos);
+        if (va < vb) return -1 * f;
+        if (va > vb) return 1 * f;
+        return 0;
+      });
+    }
+
+    function iconeOrdenacaoJV(ord, col) {
+      if (ord.col !== col) return ' <i class="fa-solid fa-sort text-slate-600 ml-1"></i>';
+      return ord.dir === 'asc'
+        ? ' <i class="fa-solid fa-sort-up text-brand-400 ml-1"></i>'
+        : ' <i class="fa-solid fa-sort-down text-brand-400 ml-1"></i>';
+    }
+
+    function ordenarTabelaAno(col) {
+      if (ordTabelaAno.col === col) ordTabelaAno.dir = ordTabelaAno.dir === 'asc' ? 'desc' : 'asc';
+      else ordTabelaAno = { col, dir: 'desc' };
+      renderizarTabelaAno();
+    }
+
+    function ordenarTabelaConsolidado(ano, col) {
+      const cur = ordConsolidado[ano] || { col: 'ciclo', dir: 'desc' };
+      if (cur.col === col) cur.dir = cur.dir === 'asc' ? 'desc' : 'asc';
+      else { cur.col = col; cur.dir = 'desc'; }
+      ordConsolidado[ano] = cur;
+      renderizarConsolidado();
+    }
+
     function renderizarTabelaAno() {
       const container = document.getElementById('containerTabelaAno');
       const banco = obterBancoDados();
       const lista = banco[anoAtual] || [];
       const numCiclos = mapaNumeroCiclos(banco);
-      // exibição do último ciclo para o primeiro (mantém o índice original para editar/excluir)
-      const exibicao = lista.map((d, i) => ({ d, i })).sort((a, b) => (numCiclos.get(b.d) || 0) - (numCiclos.get(a.d) || 0));
+      // ordenação conforme coluna clicada (padrão: do último ciclo para o primeiro)
+      const exibicao = ordenarListaJV(lista.map((d, i) => ({ d, i })), ordTabelaAno.col, ordTabelaAno.dir, numCiclos, x => x.d);
 
       let totais = {jc: 0, jcL: 0, cc: 0, ccL: 0, dg: 0, diff: 0};
       lista.forEach(d => {
@@ -1111,16 +1115,16 @@
             <table class="w-full text-center text-xs divide-y divide-slate-800">
               <thead class="bg-slate-900 text-slate-400 font-bold uppercase text-[10px]">
                 <tr>
-                  <th class="px-3 py-3">CICLO</th>
-                  <th class="px-3 py-3">MÊS <br>RECEBIMENTO</th>
-                  <th class="px-3 py-3">ALÍQUOTA IR</th>
-                  <th class="px-3 py-3">JETON BRUTO <BR>(JETCONTROL)</th>
-                  <th class="px-3 py-3">JETON LÍQUIDO <BR>(JETCONTROL)</th>
-                  <th class="px-3 py-3">JETON BRUTO <BR>(CONTRACHEQUE)</th>
-                  <th class="px-3 py-3">JETON LÍQUIDO <BR>(CONTRACHEQUE)</th>
-                  <th class="px-3 py-3">JETON AUDITADO <BR>(DGAD)</th>
-                  <th class="px-3 py-3">BALANÇO</th>
-                  <th class="px-3 py-3">STATUS</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('ciclo')">CICLO${iconeOrdenacaoJV(ordTabelaAno, 'ciclo')}</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('mes')">MÊS <br>RECEBIMENTO${iconeOrdenacaoJV(ordTabelaAno, 'mes')}</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('irpf')">ALÍQUOTA IR${iconeOrdenacaoJV(ordTabelaAno, 'irpf')}</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('jc')">JETON BRUTO <BR>(JETCONTROL)${iconeOrdenacaoJV(ordTabelaAno, 'jc')}</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('jcL')">JETON LÍQUIDO <BR>(JETCONTROL)${iconeOrdenacaoJV(ordTabelaAno, 'jcL')}</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('cc')">JETON BRUTO <BR>(CONTRACHEQUE)${iconeOrdenacaoJV(ordTabelaAno, 'cc')}</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('ccL')">JETON LÍQUIDO <BR>(CONTRACHEQUE)${iconeOrdenacaoJV(ordTabelaAno, 'ccL')}</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('dg')">JETON AUDITADO <BR>(DGAD)${iconeOrdenacaoJV(ordTabelaAno, 'dg')}</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('diff')">BALANÇO${iconeOrdenacaoJV(ordTabelaAno, 'diff')}</th>
+                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('status')">STATUS${iconeOrdenacaoJV(ordTabelaAno, 'status')}</th>
                   <th class="px-3 py-3">AÇÕES</th>
                 </tr>
               </thead>
@@ -1196,7 +1200,7 @@
               </div>
               <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                 <span class="text-slate-400 font-semibold">MÊS DE MENOR VALOR:</span>
-                <span class="${corValorMoeda(minJC, 'text-blue-400')} font-black text-sm">
+                <span class="${corValorMoeda(minJC, 'text-emerald-400')} font-black text-sm">
                   ${formatMoeda(minJC)} (${lista[jc.indexOf(minJC)]?.mesRecebimento || '-'})
                 </span>
               </div>
@@ -1209,7 +1213,7 @@
 
           <div class="bg-brand-card rounded-2xl border border-slate-800 p-6 shadow-xl space-y-4">
             <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
-              <i class="fa-solid fa-percent text-red-400 text-xl"></i>
+              <i class="fa-solid fa-percent text-amber-400 text-xl"></i>
               <h3 class="text-sm font-bold text-white uppercase tracking-wider">ALÍQUOTA IR - ${anoAtual}</h3>
             </div>
             <div class="space-y-3 text-xs">
@@ -1223,7 +1227,7 @@
               </div>
               <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                 <span class="text-slate-400 font-semibold">MÉDIA ANUAL:</span>
-                <span class="text-brand-400 font-black text-sm">${(irpf.reduce((a, b) => a + b, 0) / irpf.length).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2, roundingMode: 'trunc' })}</span>
+                <span class="text-brand-400 font-black text-sm">${txtIrpfStat(() => irpf.reduce((a, b) => a + b, 0) / irpf.length)}</span>
               </div>
             </div>
           </div>
@@ -1271,7 +1275,8 @@
       const numCiclos = mapaNumeroCiclos(banco);
       containerTabelas.innerHTML = anos.map(ano => {
         const lista = banco[ano] || [];
-        const listaExib = lista.slice().sort((a, b) => (numCiclos.get(b) || 0) - (numCiclos.get(a) || 0));
+        const ordAno = ordConsolidado[ano] || { col: 'ciclo', dir: 'desc' };
+        const listaExib = ordenarListaJV(lista, ordAno.col, ordAno.dir, numCiclos);
         let totais = {jc: 0, jcL: 0, cc: 0, ccL: 0, dg: 0, diff: 0};
         lista.forEach(d => {
           const jc = formatNumeroFloat(d.jetcontrol);
@@ -1294,14 +1299,14 @@
               <table class="w-full text-center text-xs divide-y divide-slate-800">
                 <thead class="bg-slate-900 text-slate-400 font-bold uppercase text-[10px]">
                   <tr>
-                    <th class="px-3 py-3">CICLO</th>
-                    <th class="px-3 py-3">MÊS <br>RECEBIMENTO</th>
-                    <th class="px-3 py-3">ALÍQUOTA IR</th>
-                    <th class="px-3 py-3">JETON BRUTO <BR>(JETCONTROL)</th>
-                    <th class="px-3 py-3">JETON BRUTO <BR>(CONTRACHEQUE)</th>
-                    <th class="px-3 py-3">JETON AUDITADO <BR>(DGAD)</th>
-                    <th class="px-3 py-3">BALANÇO</th>
-                    <th class="px-3 py-3">STATUS</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaConsolidado('${ano}', 'ciclo')">CICLO${iconeOrdenacaoJV(ordAno, 'ciclo')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaConsolidado('${ano}', 'mes')">MÊS <br>RECEBIMENTO${iconeOrdenacaoJV(ordAno, 'mes')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaConsolidado('${ano}', 'irpf')">ALÍQUOTA IR${iconeOrdenacaoJV(ordAno, 'irpf')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaConsolidado('${ano}', 'jc')">JETON BRUTO <BR>(JETCONTROL)${iconeOrdenacaoJV(ordAno, 'jc')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaConsolidado('${ano}', 'cc')">JETON BRUTO <BR>(CONTRACHEQUE)${iconeOrdenacaoJV(ordAno, 'cc')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaConsolidado('${ano}', 'dg')">JETON AUDITADO <BR>(DGAD)${iconeOrdenacaoJV(ordAno, 'dg')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaConsolidado('${ano}', 'diff')">BALANÇO${iconeOrdenacaoJV(ordAno, 'diff')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaConsolidado('${ano}', 'status')">STATUS${iconeOrdenacaoJV(ordAno, 'status')}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800/50 bg-slate-900/20">

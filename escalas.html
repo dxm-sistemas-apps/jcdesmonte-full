@@ -356,11 +356,11 @@
       </div>
     </section>
 
-    <!-- RECEITAS E DESPESAS DO CICLO -->
+    <!-- RECEITAS DO CICLO -->
     <section id="secaoReceitasCiclo" class="bg-brand-card rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-xl space-y-6">
       <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
         <i class="fa-solid fa-wallet text-emerald-500 text-xl"></i>
-        <h2 class="text-lg font-bold uppercase tracking-wide text-white">RECEITAS E DESPESAS DO CICLO</h2>
+        <h2 class="text-lg font-bold uppercase tracking-wide text-white">Receitas do Ciclo</h2>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -558,6 +558,20 @@
             </div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-12">
+              <label for="naturezaManha" class="block text-xs uppercase font-bold text-slate-400 mb-1">Natureza da Atividade<span class="rotulo-ativ-Manha"></span></label>
+              <select id="naturezaManha" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-xs focus:outline-none focus:border-brand-500">
+                <option value="" selected>ESCOLHA A NATUREZA</option>
+                <option value="FISCALIZAÇÃO DE EMPRESA CREDENCIADA">FISCALIZAÇÃO DE EMPRESA CREDENCIADA</option>
+                <option value="FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO">FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO</option>
+                <option value="FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO">FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO</option>
+                <option value="FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA">FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA</option>
+                <option value="FISCALIZAÇÃO DE FORÇA TAREFA">FISCALIZAÇÃO DE FORÇA TAREFA</option>
+                <option value="FISCALIZAÇÃO DE APOIO">FISCALIZAÇÃO DE APOIO</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-4">
               <label class="block text-xs uppercase font-bold text-slate-400 mb-1">Jeton<span class="rotulo-ativ-Manha"></span></label>
               <select id="jetonManha" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-xs focus:outline-none focus:border-brand-500">
@@ -610,6 +624,20 @@
             </div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-12">
+              <label for="naturezaTarde" class="block text-xs uppercase font-bold text-slate-400 mb-1">Natureza da Atividade<span class="rotulo-ativ-Tarde"></span></label>
+              <select id="naturezaTarde" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-xs focus:outline-none focus:border-brand-500">
+                <option value="" selected>ESCOLHA A NATUREZA</option>
+                <option value="FISCALIZAÇÃO DE EMPRESA CREDENCIADA">FISCALIZAÇÃO DE EMPRESA CREDENCIADA</option>
+                <option value="FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO">FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO</option>
+                <option value="FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO">FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO</option>
+                <option value="FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA">FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA</option>
+                <option value="FISCALIZAÇÃO DE FORÇA TAREFA">FISCALIZAÇÃO DE FORÇA TAREFA</option>
+                <option value="FISCALIZAÇÃO DE APOIO">FISCALIZAÇÃO DE APOIO</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-4">
               <label class="block text-xs uppercase font-bold text-slate-400 mb-1">Jeton<span class="rotulo-ativ-Tarde"></span></label>
               <select id="jetonTarde" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-xs focus:outline-none focus:border-brand-500">
@@ -658,6 +686,20 @@
                 <option value="" selected disabled>SELECIONE UMA OPÇÃO</option>
                 <option value="SIM">SIM</option>
                 <option value="NAO">NÃO</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-12">
+              <label for="naturezaNoite" class="block text-xs uppercase font-bold text-slate-400 mb-1">Natureza da Atividade<span class="rotulo-ativ-Noite"></span></label>
+              <select id="naturezaNoite" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-xs focus:outline-none focus:border-brand-500">
+                <option value="" selected>ESCOLHA A NATUREZA</option>
+                <option value="FISCALIZAÇÃO DE EMPRESA CREDENCIADA">FISCALIZAÇÃO DE EMPRESA CREDENCIADA</option>
+                <option value="FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO">FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO</option>
+                <option value="FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO">FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO</option>
+                <option value="FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA">FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA</option>
+                <option value="FISCALIZAÇÃO DE FORÇA TAREFA">FISCALIZAÇÃO DE FORÇA TAREFA</option>
+                <option value="FISCALIZAÇÃO DE APOIO">FISCALIZAÇÃO DE APOIO</option>
               </select>
             </div>
           </div>
@@ -957,6 +999,9 @@
           <div class="bg-slate-900/50 p-3 rounded-xl border border-slate-800/80 space-y-2">
             <div class="flex items-center justify-between gap-2"><h4 class="text-xs font-black text-brand-500 uppercase flex items-center gap-1"><i class="fa-solid fa-sun"></i> Manhã</h4><label class="flex items-center gap-1 text-[10px] uppercase font-bold text-slate-400">Qtd. de Atividade <input type="number" id="modalQtdAtividadeManha" min="1" max="4" value="1" class="w-14 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs text-center" oninput="renderizarExtrasModal('Manha')" onchange="renderizarExtrasModal('Manha')"></label></div>
             <input type="text" id="modalLocalManha" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Local" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
+            <select id="modalNaturezaManha" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
+              <option value="">NATUREZA DA ATIVIDADE</option><option value="FISCALIZAÇÃO DE EMPRESA CREDENCIADA">FISCALIZAÇÃO DE EMPRESA CREDENCIADA</option><option value="FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO">FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO</option><option value="FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO">FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO</option><option value="FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA">FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA</option><option value="FISCALIZAÇÃO DE FORÇA TAREFA">FISCALIZAÇÃO DE FORÇA TAREFA</option><option value="FISCALIZAÇÃO DE APOIO">FISCALIZAÇÃO DE APOIO</option>
+            </select>
             <select id="modalPernoiteManha" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
               <option value="">PERNOITE: N/A</option><option value="SIM">PERNOITE: SIM</option><option value="NAO">PERNOITE: NÃO</option>
             </select>
@@ -975,6 +1020,9 @@
           <div class="bg-slate-900/50 p-3 rounded-xl border border-slate-800/80 space-y-2">
             <div class="flex items-center justify-between gap-2"><h4 class="text-xs font-black text-amber-500 uppercase flex items-center gap-1"><i class="fa-solid fa-cloud-sun"></i> Tarde</h4><label class="flex items-center gap-1 text-[10px] uppercase font-bold text-slate-400">Qtd. de Atividade <input type="number" id="modalQtdAtividadeTarde" min="1" max="4" value="1" class="w-14 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs text-center" oninput="renderizarExtrasModal('Tarde')" onchange="renderizarExtrasModal('Tarde')"></label></div>
             <input type="text" id="modalLocalTarde" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Local" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
+            <select id="modalNaturezaTarde" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
+              <option value="">NATUREZA DA ATIVIDADE</option><option value="FISCALIZAÇÃO DE EMPRESA CREDENCIADA">FISCALIZAÇÃO DE EMPRESA CREDENCIADA</option><option value="FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO">FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO</option><option value="FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO">FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO</option><option value="FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA">FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA</option><option value="FISCALIZAÇÃO DE FORÇA TAREFA">FISCALIZAÇÃO DE FORÇA TAREFA</option><option value="FISCALIZAÇÃO DE APOIO">FISCALIZAÇÃO DE APOIO</option>
+            </select>
             <select id="modalPernoiteTarde" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
               <option value="">PERNOITE: N/A</option><option value="SIM">PERNOITE: SIM</option><option value="NAO">PERNOITE: NÃO</option>
             </select>
@@ -993,6 +1041,9 @@
           <div class="bg-slate-900/50 p-3 rounded-xl border border-slate-800/80 space-y-2">
             <div class="flex items-center justify-between gap-2"><h4 class="text-xs font-black text-indigo-400 uppercase flex items-center gap-1"><i class="fa-solid fa-moon"></i> Noite</h4><label class="flex items-center gap-1 text-[10px] uppercase font-bold text-slate-400">Qtd. de Atividade <input type="number" id="modalQtdAtividadeNoite" min="1" max="4" value="1" class="w-14 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs text-center" oninput="renderizarExtrasModal('Noite')" onchange="renderizarExtrasModal('Noite')"></label></div>
             <input type="text" id="modalLocalNoite" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Local" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
+            <select id="modalNaturezaNoite" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
+              <option value="">NATUREZA DA ATIVIDADE</option><option value="FISCALIZAÇÃO DE EMPRESA CREDENCIADA">FISCALIZAÇÃO DE EMPRESA CREDENCIADA</option><option value="FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO">FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO</option><option value="FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO">FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO</option><option value="FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA">FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA</option><option value="FISCALIZAÇÃO DE FORÇA TAREFA">FISCALIZAÇÃO DE FORÇA TAREFA</option><option value="FISCALIZAÇÃO DE APOIO">FISCALIZAÇÃO DE APOIO</option>
+            </select>
             <select id="modalPernoiteNoite" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
               <option value="">PERNOITE: N/A</option><option value="SIM">PERNOITE: SIM</option><option value="NAO">PERNOITE: NÃO</option>
             </select>
@@ -1488,14 +1539,17 @@
         kmInicial: document.getElementById('kmInicial').value,
         kmFinal: document.getElementById('kmFinal').value,
         localManha: document.getElementById('localManha').value,
+        naturezaManha: document.getElementById('naturezaManha').value,
         pernoiteManha: document.getElementById('pernoiteManha').value,
         jetonManha: document.getElementById('jetonManha').value,
         funcaoManha: Array.from(document.querySelectorAll('input[name="funcaoManha"]:checked')).map(cb => cb.value),
         localTarde: document.getElementById('localTarde').value,
+        naturezaTarde: document.getElementById('naturezaTarde').value,
         pernoiteTarde: document.getElementById('pernoiteTarde').value,
         jetonTarde: document.getElementById('jetonTarde').value,
         funcaoTarde: Array.from(document.querySelectorAll('input[name="funcaoTarde"]:checked')).map(cb => cb.value),
         localNoite: document.getElementById('localNoite').value,
+        naturezaNoite: document.getElementById('naturezaNoite').value,
         pernoiteNoite: document.getElementById('pernoiteNoite').value,
         jetonNoite: document.getElementById('jetonNoite').value,
         funcaoNoite: Array.from(document.querySelectorAll('input[name="funcaoNoite"]:checked')).map(cb => cb.value),
@@ -1530,6 +1584,9 @@
         document.getElementById('localManha').value = esc.localManha || '';
         document.getElementById('localTarde').value = esc.localTarde || '';
         document.getElementById('localNoite').value = esc.localNoite || '';
+        document.getElementById('naturezaManha').value = esc.naturezaManha || '';
+        document.getElementById('naturezaTarde').value = esc.naturezaTarde || '';
+        document.getElementById('naturezaNoite').value = esc.naturezaNoite || '';
         
         document.getElementById('jetonManha').value = esc.jetonManha || '';
         document.getElementById('jetonTarde').value = esc.jetonTarde || '';
@@ -1579,6 +1636,19 @@
       return q;
     }
 
+    const OPCOES_NATUREZA = [
+      'FISCALIZAÇÃO DE EMPRESA CREDENCIADA',
+      'FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO',
+      'FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO',
+      'FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA',
+      'FISCALIZAÇÃO DE FORÇA TAREFA',
+      'FISCALIZAÇÃO DE APOIO'
+    ];
+    function htmlOpcoesNatureza(sel, placeholder) {
+      const v = String(sel || '').trim().toUpperCase();
+      return `<option value="" ${v === '' ? 'selected' : ''}>${placeholder || 'ESCOLHA A NATUREZA'}</option>` +
+        OPCOES_NATUREZA.map(op => `<option value="${op}" ${v === op ? 'selected' : ''}>${op}</option>`).join('');
+    }
     const OPCOES_JETON = [['0.00', 'R$ 0,00'], ['100.00', 'R$ 100,00'], ['220.00', 'R$ 220,00']];
     function htmlOpcoesJeton(sel) {
       const v = (sel === undefined || sel === null || sel === '') ? '' : Number(sel).toFixed(2);
@@ -1625,8 +1695,10 @@
         const l = document.getElementById('localExtra' + P + '_' + i);
         if (!l) { lista.push({ local: '', funcao: [], jeton: '' }); continue; }
         const jt = document.getElementById('jetonExtra' + P + '_' + i);
+        const nat = document.getElementById('naturezaExtra' + P + '_' + i);
         lista.push({
           local: l.value.trim(),
+          natureza: nat ? nat.value : '',
           jeton: jt ? jt.value : '',
           funcao: Array.from(document.querySelectorAll('input[name="funcaoExtra' + P + '_' + i + '"]:checked')).map(cb => cb.value)
         });
@@ -1649,6 +1721,10 @@
             <div>
               <label class="block text-xs uppercase font-bold text-slate-400 mb-1">Local da Atividade - ${nome} (${i}ª ATIVIDADE)</label>
               <input type="text" id="localExtra${P}_${i}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" value="${localEsc}" oninput="gerenciarCamposPernoite()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-brand-500">
+            </div>
+            <div>
+              <label class="block text-xs uppercase font-bold text-slate-400 mb-1">Natureza da Atividade - ${nome} (${i}ª ATIVIDADE)</label>
+              <select id="naturezaExtra${P}_${i}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-xs focus:outline-none focus:border-brand-500">${htmlOpcoesNatureza(a.natureza)}</select>
             </div>
             <div>
               <label class="block text-xs uppercase font-bold text-slate-400 mb-1">Função - ${nome} (${i}ª ATIVIDADE)</label>
@@ -2308,7 +2384,7 @@
       idsHorarios.push(idify('kmInicial'), idify('kmFinal'));
       const idsDemais = [idify('percepcaoQuartoJeton')];
       ['Manha', 'Tarde', 'Noite'].forEach(periodo => {
-        idsDemais.push(idify(`local${periodo}`), idify(`pernoite${periodo}`), idify(`jeton${periodo}`), idify(`qtdAtividade${periodo}`));
+        idsDemais.push(idify(`local${periodo}`), idify(`natureza${periodo}`), idify(`pernoite${periodo}`), idify(`jeton${periodo}`), idify(`qtdAtividade${periodo}`));
       });
       const namesFuncao = ['Manha', 'Tarde', 'Noite'].map(periodo => idify(`funcao${periodo}`));
       return { idsHorarios, idsDemais, namesFuncao };
@@ -2840,6 +2916,9 @@
       const localManha = document.getElementById('localManha').value.trim();
       const localTarde = document.getElementById('localTarde').value.trim();
       const localNoite = document.getElementById('localNoite').value.trim();
+      const naturezaManha = document.getElementById('naturezaManha').value || '';
+      const naturezaTarde = document.getElementById('naturezaTarde').value || '';
+      const naturezaNoite = document.getElementById('naturezaNoite').value || '';
       
       const pernoiteManha = document.getElementById('pernoiteManha').value || '';
       const pernoiteTarde = document.getElementById('pernoiteTarde').value || '';
@@ -3070,6 +3149,9 @@
         localManha,
         localTarde,
         localNoite,
+        naturezaManha: temManha ? naturezaManha : '',
+        naturezaTarde: temTarde ? naturezaTarde : '',
+        naturezaNoite: temNoite ? naturezaNoite : '',
         pernoiteManha: (temManha && eleManha) ? pernoiteManha : '',
         pernoiteTarde: (temTarde && eleTarde && !eleManha) ? pernoiteTarde : '',
         pernoiteNoite: (temNoite && eleNoite && !eleManha && !eleTarde) ? pernoiteNoite : '',
@@ -3144,7 +3226,7 @@
       atualizarEstatisticasEReceitasCiclo();
       verificarDataDeFechamentoExistente();
 
-      // Rola até o início do card "RECEITAS E DESPESAS DO CICLO"
+      // Rola até o início do card "Receitas do Ciclo"
       const secaoReceitas = document.getElementById('secaoReceitasCiclo');
       if (secaoReceitas) secaoReceitas.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -3592,8 +3674,10 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       for (let i = 2; i <= qtdAtividadeModal(P); i++) {
         const l = document.getElementById('modalLocalExtra' + P + '_' + i);
         const jt = document.getElementById('modalJetonExtra' + P + '_' + i);
+        const nat = document.getElementById('modalNaturezaExtra' + P + '_' + i);
         lista.push({
           local: l ? l.value.trim() : '',
+          natureza: nat ? nat.value : '',
           jeton: jt ? jt.value : '',
           funcao: Array.from(document.querySelectorAll('input[name="modalFuncaoExtra' + P + '_' + i + '"]:checked')).map(cb => cb.value)
         });
@@ -3610,6 +3694,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         const v = String(a.local || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
         html += `<div class="pt-2 border-t border-slate-800/80 space-y-1">
           <input type="text" id="modalLocalExtra${P}_${i}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" value="${v}" placeholder="Local (${i}ª atividade)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">
+          <select id="modalNaturezaExtra${P}_${i}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">${htmlOpcoesNatureza(a.natureza, 'Natureza (' + i + 'ª atividade)')}</select>
           <div class="flex flex-wrap gap-2 text-[11px] text-slate-300">${FUNCOES_ATIV.map(f => `<label class="flex items-center gap-1"><input type="checkbox" name="modalFuncaoExtra${P}_${i}" value="${f}" ${(a.funcao || []).includes(f) ? 'checked' : ''}>${f}</label>`).join('')}</div>
           <select id="modalJetonExtra${P}_${i}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs">${htmlOpcoesJeton(a.jeton).replace('ESCOLHA O VALOR', 'Jeton (' + i + 'ª atividade)')}</select>
         </div>`;
@@ -3689,6 +3774,9 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       document.getElementById('localManha').value = esc.localManha || '';
       document.getElementById('localTarde').value = esc.localTarde || '';
       document.getElementById('localNoite').value = esc.localNoite || '';
+      document.getElementById('naturezaManha').value = esc.naturezaManha || '';
+      document.getElementById('naturezaTarde').value = esc.naturezaTarde || '';
+      document.getElementById('naturezaNoite').value = esc.naturezaNoite || '';
       PERIODOS_ATIV.forEach(P => definirAtividadesPeriodo(P, esc['qtdAtividade' + P] || (obterAtividadesPeriodo(esc, P).length || 1), esc['atividadesExtras' + P]));
       
       gerenciarCamposPernoite();
@@ -3780,7 +3868,9 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         const funcoesExtras = PERIODOS_ATIV.map(P => (esc['atividadesExtras' + P] || []).map(a => (a.funcao || []).join(' ')).join(' ')).join(' ').toLowerCase();
         const matchFuncao = funcoesManha.includes(termoBusca) || funcoesTarde.includes(termoBusca) || funcoesNoite.includes(termoBusca) || funcoesExtras.includes(termoBusca);
 
-        return matchData || matchLocal || matchFuncao;
+        const natTexto = [esc.naturezaManha, esc.naturezaTarde, esc.naturezaNoite, ...PERIODOS_ATIV.map(P => (esc['atividadesExtras' + P] || []).map(a => a.natureza || '').join(' '))].join(' ').toLowerCase();
+        const matchNatureza = natTexto.includes(termoBusca);
+        return matchData || matchLocal || matchFuncao || matchNatureza;
       });
 
       document.getElementById('totalEscalasCadastradas').innerText = `${escalasFiltradas.length} DE ${escalasSalvas.length} REGISTRADAS`.toUpperCase();
@@ -3805,7 +3895,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       if (!extras.length) return '';
       const j1 = parseFloat(jetonPrimeiraAtividade(esc, P)) || 0;
       const primeiro = `<p class="text-slate-300"><strong>JETON (1ª ATIVIDADE):</strong> <span class="${corValorMoeda(j1, 'text-emerald-400')} font-bold">${formatarMoeda(j1)}</span></p>`;
-      return primeiro + extras.map((a, k) => { const je = parseFloat(a.jeton) || 0; return `<div class="pt-1 mt-1 border-t border-slate-800/60 atividade-extra"><p class="text-slate-300"><strong>LOCAL (${k + 2}ª ATIVIDADE):</strong> ${a.local}</p><p class="text-slate-300"><strong>FUNÇÃO (${k + 2}ª ATIVIDADE):</strong> ${(a.funcao || []).length ? a.funcao.join(', ') : '-'}</p><p class="text-slate-300"><strong>JETON (${k + 2}ª ATIVIDADE):</strong> <span class="${corValorMoeda(je, 'text-emerald-400')} font-bold">${formatarMoeda(je)}</span></p></div>`; }).join('');
+      return primeiro + extras.map((a, k) => { const je = parseFloat(a.jeton) || 0; return `<div class="pt-1 mt-1 border-t border-slate-800/60 atividade-extra"><p class="text-slate-300"><strong>LOCAL (${k + 2}ª ATIVIDADE):</strong> ${a.local}</p>${a.natureza ? `<p class="text-slate-300"><strong>NATUREZA (${k + 2}ª ATIVIDADE):</strong> ${a.natureza}</p>` : ''}<p class="text-slate-300"><strong>FUNÇÃO (${k + 2}ª ATIVIDADE):</strong> ${(a.funcao || []).length ? a.funcao.join(', ') : '-'}</p><p class="text-slate-300"><strong>JETON (${k + 2}ª ATIVIDADE):</strong> <span class="${corValorMoeda(je, 'text-emerald-400')} font-bold">${formatarMoeda(je)}</span></p></div>`; }).join('');
     }
 
     function montarCardEscalaHTML(esc, index, modo, cicloId) {
@@ -3903,6 +3993,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
                   <div>
                     <strong class="text-brand-500 uppercase flex items-center gap-1 mb-1"><i class="fa-solid fa-sun"></i> MANHÃ</strong>
                     <p class="text-slate-300"><strong>LOCAL:</strong> ${esc.localManha}</p>
+                    ${esc.naturezaManha ? `<p class="text-slate-300"><strong>NATUREZA:</strong> ${esc.naturezaManha}</p>` : ''}
                     <p class="text-slate-300"><strong>FUNÇÃO:</strong> ${esc.funcaoManha?.length ? esc.funcaoManha.join(', ') : '-'}</p>
                     ${esc.pernoiteManha ? `<p class="text-slate-300"><strong>PERNOITE:</strong> ${esc.pernoiteManha}</p>` : ''}
                     ${blocoExtrasCard(esc, 'Manha')}
@@ -3916,6 +4007,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
                   <div>
                     <strong class="text-amber-500 uppercase flex items-center gap-1 mb-1"><i class="fa-solid fa-cloud-sun"></i> TARDE</strong>
                     <p class="text-slate-300"><strong>LOCAL:</strong> ${esc.localTarde}</p>
+                    ${esc.naturezaTarde ? `<p class="text-slate-300"><strong>NATUREZA:</strong> ${esc.naturezaTarde}</p>` : ''}
                     <p class="text-slate-300"><strong>FUNÇÃO:</strong> ${esc.funcaoTarde?.length ? esc.funcaoTarde.join(', ') : '-'}</p>
                     ${esc.pernoiteTarde ? `<p class="text-slate-300"><strong>PERNOITE:</strong> ${esc.pernoiteTarde}</p>` : ''}
                     ${blocoExtrasCard(esc, 'Tarde')}
@@ -3929,6 +4021,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
                   <div>
                     <strong class="text-indigo-400 uppercase flex items-center gap-1 mb-1"><i class="fa-solid fa-moon"></i> NOITE</strong>
                     <p class="text-slate-300"><strong>LOCAL:</strong> ${esc.localNoite}</p>
+                    ${esc.naturezaNoite ? `<p class="text-slate-300"><strong>NATUREZA:</strong> ${esc.naturezaNoite}</p>` : ''}
                     <p class="text-slate-300"><strong>FUNÇÃO:</strong> ${esc.funcaoNoite?.length ? esc.funcaoNoite.join(', ') : '-'}</p>
                     ${esc.pernoiteNoite ? `<p class="text-slate-300"><strong>PERNOITE:</strong> ${esc.pernoiteNoite}</p>` : ''}
                     ${blocoExtrasCard(esc, 'Noite')}
@@ -3981,7 +4074,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
     }
 
 
-    // ===== Receita bruta / desconto IR / receita líquida do ciclo (lidos do quadro "RECEITAS E DESPESAS DO CICLO" salvo) =====
+    // ===== Receita bruta / desconto IR / receita líquida do ciclo (lidos do quadro "Receitas do Ciclo" salvo) =====
     function moedaParaNumero(txt) {
       const n = parseFloat(String(txt || '').replace(/[^\d,\-]/g, '').replace(/\./g, '').replace(',', '.'));
       return isFinite(n) ? n : 0;
@@ -4382,7 +4475,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         <section class="bg-brand-card rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-xl space-y-6">
           <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
             <i class="fa-solid fa-wallet text-emerald-500 text-xl"></i>
-            <h2 class="text-lg font-bold uppercase tracking-wide text-white">RECEITAS E DESPESAS DO CICLO</h2>
+            <h2 class="text-lg font-bold uppercase tracking-wide text-white">Receitas do Ciclo</h2>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1"><span class="block text-xs uppercase font-bold text-slate-400">Valor Total de Jeton</span><span id="recValorTotalJeton" class="text-xl font-black ${corValorMoeda(v.valorTotalJeton, 'text-emerald-400')}">${formatarMoeda(v.valorTotalJeton)}</span></div>
@@ -4488,6 +4581,9 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       document.getElementById('modalLocalManha').value = esc.localManha || '';
       document.getElementById('modalLocalTarde').value = esc.localTarde || '';
       document.getElementById('modalLocalNoite').value = esc.localNoite || '';
+      document.getElementById('modalNaturezaManha').value = esc.naturezaManha || '';
+      document.getElementById('modalNaturezaTarde').value = esc.naturezaTarde || '';
+      document.getElementById('modalNaturezaNoite').value = esc.naturezaNoite || '';
 
       PERIODOS_ATIV.forEach(P => {
         document.getElementById('modalQtdAtividade' + P).value = esc['qtdAtividade' + P] || 1;
@@ -4686,6 +4782,9 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       const localManha = document.getElementById('modalLocalManha').value.trim();
       const localTarde = document.getElementById('modalLocalTarde').value.trim();
       const localNoite = document.getElementById('modalLocalNoite').value.trim();
+      const naturezaManha = document.getElementById('modalNaturezaManha').value || '';
+      const naturezaTarde = document.getElementById('modalNaturezaTarde').value || '';
+      const naturezaNoite = document.getElementById('modalNaturezaNoite').value || '';
       const pernoiteManha = document.getElementById('modalPernoiteManha').value;
       const pernoiteTarde = document.getElementById('modalPernoiteTarde').value;
       const pernoiteNoite = document.getElementById('modalPernoiteNoite').value;
@@ -4762,6 +4861,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         data, horarioSaida, horarioChegada,
         kmInicial: modalKmI === null ? '' : modalKmI, kmFinal: modalKmF === null ? '' : modalKmF, kmRodados: (modalKmI !== null && modalKmF !== null) ? (modalKmF - modalKmI) : 0,
         localManha, localTarde, localNoite,
+        naturezaManha: localManha ? naturezaManha : '', naturezaTarde: localTarde ? naturezaTarde : '', naturezaNoite: localNoite ? naturezaNoite : '',
         pernoiteManha, pernoiteTarde, pernoiteNoite,
         funcaoManha, funcaoTarde, funcaoNoite,
         qtdAtividadeManha: localManha ? qtdAtividadeModal('Manha') : 0,

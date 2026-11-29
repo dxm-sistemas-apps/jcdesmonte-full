@@ -1223,7 +1223,14 @@
               </div>
               <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                 <span class="text-slate-400 font-semibold">MÉDIA ANUAL:</span>
-                <span class="text-brand-400 font-black text-sm">${(irpf.reduce((a, b) => a + b, 0) / irpf.length).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2, roundingMode: 'trunc' })}%</span>
+                <span class="text-red-400 font-black text-sm">${(() => {
+    const valor = irpf.reduce((a, b) => a + b, 0) / irpf.length;
+    const truncado = Math.trunc(valor * 100) / 100;
+    return truncado.toLocaleString('pt-BR', {
+        minimumFractionDigits: Number.isInteger(truncado) ? 0 : 2,
+        maximumFractionDigits: 2
+    });
+})()}%</span>
               </div>
             </div>
           </div>

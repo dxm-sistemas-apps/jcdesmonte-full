@@ -330,7 +330,7 @@
       aviso.className = 'text-xs text-justify rounded-xl p-4 border border-amber-900 bg-slate-900/60 text-amber-400';
       aviso.textContent = 'Nuvem não configurada: os backups ficam guardados apenas neste aparelho.';
     } else if (!res.nuvemOk) {
-      aviso.className = 'text-xs rounded-xl p-4 border border-amber-900 bg-slate-900/60 text-amber-400 space-y-2';
+      aviso.className = 'text-xs text-justify rounded-xl p-4 border border-amber-900 bg-slate-900/60 text-amber-400 space-y-2';
       const codErro = String(res.erroNuvem);
       const rules = "match /jetcontrol_backups/{secret}/{colecao}/{doc} {\n  allow read, write: if secret == 'SEU_SYNC_SECRET';\n}";
       let detalheErro = 'Verifique a internet.';
@@ -339,9 +339,9 @@
       } else if (codErro === '429') {
         detalheErro = 'O erro 429 indica que o limite diário gratuito do Firebase Firestore foi atingido (não é problema na sua internet). A cota reinicia automaticamente às 05h00 (horário de Brasília) e os backups pendentes serão enviados para a nuvem assim que liberar. Se quiser, você pode baixar uma cópia em arquivo (.json) agora mesmo.';
       }
-      aviso.innerHTML = '<div><i class="fa-solid fa-triangle-exclamation mr-1"></i>Não foi possível acessar a nuvem para os backups (erro ' + esc(res.erroNuvem) + '). Os backups estão sendo guardados com segurança neste aparelho. ' +
+      aviso.innerHTML = '<div><i class="fa-solid fa-triangle-exclamation mr-1 text-justify"></i>Não foi possível acessar a nuvem para os backups (erro ' + esc(res.erroNuvem) + '). Os backups estão sendo guardados com segurança neste aparelho. ' +
         detalheErro + '</div>' +
-        (codErro === '403' ? '<pre class="bg-slate-950 text-slate-300 rounded-lg p-3 overflow-x-auto" style="text-transform:none">' + esc(rules.replace(/\\n/g, '\n')) + '</pre>' : '');
+        (codErro === '403' ? '<pre class="bg-slate-950 text-justify text-slate-300 rounded-lg p-3 overflow-x-auto" style="text-transform:none">' + esc(rules.replace(/\\n/g, '\n')) + '</pre>' : '');
     }
     const cont = $('lista');
     if (!res.itens.length) {
@@ -382,7 +382,7 @@
           <button class="bk-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" data-acao="baixar"><i class="fa-solid fa-download mr-2"></i>Baixar arquivo</button>
           <button class="bk-btn bg-slate-800 hover:bg-red-700 text-red-300 hover:text-white border border-slate-700" data-acao="excluir"><i class="fa-solid fa-trash mr-2"></i>Excluir</button>
         </div>
-        <div class="detalhes hidden text-xs text-slate-300 bg-slate-900/60 border border-slate-800 rounded-xl p-4 space-y-2"></div>
+        <div class="detalhes hidden text-xs text-justify text-slate-300 bg-slate-900/60 border border-slate-800 rounded-xl p-4 space-y-2"></div>
       </div>`;
     }).join('');
     preencherIndicadoresDosBackups(res.itens);

@@ -86,16 +86,106 @@
     return (parseFloat(e.jetonManha) || 0) + (parseFloat(e.jetonTarde) || 0) +
       ((parseFloat(e.jetonNoite) || 0) * (e.percepcaoQuartoJeton === 'SIM' ? 2 : 1));
   }
+  function parseMoedaStr(txt) {
+    if (typeof txt === 'number') return isFinite(txt) ? txt : 0;
+    var limpo = String(txt || '').replace(/[^\d,.\-]/g, '').replace(/\./g, '').replace(',', '.');
+    var n = parseFloat(limpo);
+    return isFinite(n) ? n : 0;
+  }
+  function rotuloCicloFechado(c) {
+    if (!c) return '';
+    if (c.dataAbertura && c.dataFechamento) {
+      var pA = String(c.dataAbertura).split('-');
+      var pF = String(c.dataFechamento).split('-');
+      if (pA.length === 3 && pF.length === 3) return pA[2] + '/' + pA[1] + ' A ' + pF[2] + '/' + pF[1];
+    }
+    var m = String(c.nome || '').match(/(\d{2}\/\d{2})(?:\/\d{4})?\s*[AÀ]\s*(\d{2}\/\d{2})/i);
+    return m ? (m[1] + ' A ' + m[2]) : '';
+  }
+  function buscarLancamentoJetonCiclo(c, bancoJeton) {
+    if (!bancoJeton || typeof bancoJeton !== 'object') return null;
+    var label = rotuloCicloFechado(c);
+    if (!label) return null;
+    var partes = String(c.recebimentoEm || '').split('/');
+    var mes = (partes[0] || '').trim().toUpperCase();
+    var ano = (partes[1] || '').trim();
+    var achados = [];
+    Object.keys(bancoJeton).forEach(function (a) {
+      var lista = bancoJeton[a];
+      if (!Array.isArray(lista)) return;
+      lista.forEach(function (item) {
+        if (item && String(item.ciclo || '').trim().toUpperCase() === label) achados.push({ a: a, item: item });
+      });
+    });
+    if (!achados.length) return null;
+    var alvo = achados.filter(function (x) { return x.a === ano && (!mes || String(x.item.mesRecebimento || '').trim().toUpperCase() === mes); })[0]
+      || achados.filter(function (x) { return x.a === ano; })[0]
+      || achados.filter(function (x) { return !mes || String(x.item.mesRecebimento || '').trim().toUpperCase() === mes; })[0]
+      || achados[0];
+    return alvo ? alvo.item : null;
+  }
+  function extrairDescontoIrDeReceitas(html) {
+    if (!html || typeof html !== 'string') return null;
+    if (typeof document !== 'undefined') {
+      var div = document.createElement('div');
+      div.innerHTML = html;
+      var el = div.querySelector('#recValorDescontoIR');
+      if (el) return parseMoedaStr(el.textContent);
+    }
+    var m = html.match(/id=["']recValorDescontoIR["'][^>]*>([^<]+)</i);
+    return m ? parseMoedaStr(m[1]) : null;
+  }
+  function calcularTotaisCiclosFechados(dados) {
+    dados = dados || {};
+    var ciclos = lerJson(dados['jetcontrol_ciclos_fechados'], []);
+    var bancoJeton = lerJson(dados['jetcontrol_jeton_valores'] || dados['jetonData'], {});
+    var jetonBrutoContracheque = 0;
+    var descontoIrTotal = 0;
+
+    if (Array.isArray(ciclos)) {
+      ciclos.forEach(function (c) {
+        if (!c) return;
+        var lanc = buscarLancamentoJetonCiclo(c, bancoJeton);
+        if (lanc) {
+          var cc = parseFloat(lanc.contracheque);
+          if (isFinite(cc)) jetonBrutoContracheque += cc;
+        }
+        var descIr = extrairDescontoIrDeReceitas(c.receitas);
+        if (descIr !== null) {
+          descontoIrTotal += descIr;
+        } else {
+          var jetonEscalasCiclo = 0;
+          (c.escalasData || []).forEach(function (e) { jetonEscalasCiclo += jetonDaEscala(e); });
+          var pct = 22;
+          if (lanc && String(lanc.irpf == null ? '' : lanc.irpf).trim() !== '') {
+            var p = parseFloat(String(lanc.irpf).replace(',', '.'));
+            if (isFinite(p) && p >= 0 && p < 100) pct = p;
+          }
+          descontoIrTotal += jetonEscalasCiclo * (pct / 100);
+        }
+      });
+    }
+
+    var aliquotaIr = jetonBrutoContracheque > 0 ? (descontoIrTotal / jetonBrutoContracheque) * 100 : 0;
+    var jetonLiquido = jetonBrutoContracheque - descontoIrTotal;
+    return {
+      jetonBruto: jetonBrutoContracheque,
+      descontoIr: descontoIrTotal,
+      aliquotaIr: aliquotaIr,
+      jetonLiquido: jetonLiquido
+    };
+  }
   function resumir(dados) {
     var abertas = lerJson(dados['jetcontrol_escalas_dados'], []);
     var ciclos = lerJson(dados['jetcontrol_ciclos_fechados'], []);
     var jetonValores = lerJson(dados['jetcontrol_jeton_valores'] || dados['jetonData'], {});
-    var arquivadas = 0, jeton = 0;
+    var arquivadas = 0;
 
-    if (Array.isArray(abertas)) abertas.forEach(function (e) { jeton += jetonDaEscala(e); });
     if (Array.isArray(ciclos)) ciclos.forEach(function (c) {
-      (c.escalasData || []).forEach(function (e) { arquivadas++; jeton += jetonDaEscala(e); });
+      (c.escalasData || []).forEach(function () { arquivadas++; });
     });
+
+    var totaisFechados = calcularTotaisCiclosFechados(dados);
 
     var qtdLancamentosJeton = 0;
     var anoJeton = '';
@@ -118,7 +208,10 @@
       escalasAbertas: Array.isArray(abertas) ? abertas.length : 0,
       ciclosFechados: Array.isArray(ciclos) ? ciclos.length : 0,
       escalasArquivadas: arquivadas,
-      jetonTotal: jeton,
+      jetonTotal: totaisFechados.jetonBruto,
+      descontoIrTotal: totaisFechados.descontoIr,
+      aliquotaIr: totaisFechados.aliquotaIr,
+      jetonLiquidoTotal: totaisFechados.jetonLiquido,
       itens: Object.keys(dados).length,
       tamanho: tamanho,
       lancamentosJeton: qtdLancamentosJeton,
@@ -334,6 +427,7 @@
     MAX_BACKUPS: MAX_BACKUPS, TIPOS: TIPOS,
     criar: criar, listar: listar, obter: obter, excluir: excluir,
     restaurar: restaurar, baixar: baixar, importarArquivo: importarArquivo,
-    sincronizarPendentes: sincronizarPendentes, coletarDados: coletarDados, resumir: resumir
+    sincronizarPendentes: sincronizarPendentes, coletarDados: coletarDados, resumir: resumir,
+    calcularTotaisCiclosFechados: calcularTotaisCiclosFechados
   };
 })();

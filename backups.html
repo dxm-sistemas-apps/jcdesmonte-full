@@ -307,7 +307,15 @@
   }
   // Indicador com cor própria no valor e, opcionalmente, id para preenchimento posterior (dados lidos do backup)
   function itemResumoCor(rotulo, valor, corValor, ind, larguraDupla) {
-    return `<div class="${larguraDupla ? 'col-span-2 ' : ''}bg-slate-900/60 border border-slate-800 rounded-xl p-3"><span class="block text-[10px] font-bold text-slate-400 uppercase">${rotulo}</span><span ${ind ? `data-ind="${ind}"` : ''} class="text-sm font-black whitespace-pre-line ${corValor || 'text-white'}">${valor}</span></div>`;
+    return `<div class="${larguraDupla ? 'col-span-2 ' : ''}bg-slate-900/60 border border-slate-800 rounded-xl p-3"><span ${ind ? `data-rotulo="${ind}"` : ''} class="block text-[10px] font-bold text-slate-400 uppercase">${rotulo}</span><span ${ind ? `data-ind="${ind}"` : ''} class="text-sm font-black whitespace-pre-line ${corValor || 'text-white'}">${valor}</span></div>`;
+  }
+  function formatarAliquotaBk(pct) {
+    const n = Number(pct);
+    if (!isFinite(n) || n <= 0) return '0';
+    const truncado = Math.floor(Number((n * 100).toPrecision(12))) / 100;
+    if (truncado <= 0) return '0';
+    if (Number.isInteger(truncado)) return String(truncado);
+    return truncado.toFixed(2).replace('.', ',');
   }
   function itemResumoDestaque(rotulo, valor) {
     return `<div class="col-span-2 bg-slate-900/80 border-2 border-brand-500/60 rounded-xl p-3 shadow-md shadow-brand-500/10 flex flex-col justify-center"><span class="block text-[10px] font-bold text-brand-400 uppercase tracking-wide">${rotulo}</span><span class="text-sm font-black text-cyan-300">${valor}</span></div>`;
@@ -319,7 +327,7 @@
     const aviso = $('avisoNuvem');
     aviso.className = 'hidden';
     if (!res.nuvemConfigurada) {
-      aviso.className = 'text-xs rounded-xl p-4 border border-amber-900 bg-slate-900/60 text-amber-400';
+      aviso.className = 'text-xs text-justify rounded-xl p-4 border border-amber-900 bg-slate-900/60 text-amber-400';
       aviso.textContent = 'Nuvem não configurada: os backups ficam guardados apenas neste aparelho.';
     } else if (!res.nuvemOk) {
       aviso.className = 'text-xs rounded-xl p-4 border border-amber-900 bg-slate-900/60 text-amber-400 space-y-2';
@@ -361,9 +369,9 @@
           ${itemResumoCor('Escalas arquivadas', (r.escalasArquivadas ?? 0) + ' ESCALA(S) ARQUIVADA(S)', 'text-white', 'arquivadas', true)}
           ${itemResumoCor('Ciclo', '...', 'text-white', 'ciclo', true)}
           ${itemResumoCor('Mês recebimento', '...', 'text-white', 'mesRecebimento')}
-          ${itemResumoCor('Jeton bruto total', moeda(r.jetonTotal), (Number(r.jetonTotal) || 0) > 0.004 ? 'text-emerald-400' : 'text-slate-300')}
-          ${itemResumoCor('Desconto IR (22%)', moeda((Number(r.jetonTotal) || 0) * 0.22), (Number(r.jetonTotal) || 0) > 0.004 ? 'text-red-400' : 'text-slate-300')}
-          ${itemResumoCor('Jeton líquido', moeda((Number(r.jetonTotal) || 0) * 0.78), (Number(r.jetonTotal) || 0) > 0.004 ? 'text-emerald-400' : 'text-slate-300')}
+          ${itemResumoCor('Jeton bruto total', r.descontoIrTotal !== undefined ? moeda(r.jetonTotal) : '...', (r.descontoIrTotal !== undefined && (Number(r.jetonTotal) || 0) > 0.004) ? 'text-emerald-400' : 'text-slate-300', 'jetonBruto')}
+          ${itemResumoCor(r.descontoIrTotal !== undefined ? `Desconto IR (${formatarAliquotaBk(r.aliquotaIr)}%)` : 'Desconto IR (...)', r.descontoIrTotal !== undefined ? moeda(r.descontoIrTotal) : '...', (r.descontoIrTotal !== undefined && (Number(r.descontoIrTotal) || 0) > 0.004) ? 'text-red-400' : 'text-slate-300', 'descontoIr')}
+          ${itemResumoCor('Jeton líquido', r.descontoIrTotal !== undefined ? moeda(r.jetonLiquidoTotal) : '...', (r.descontoIrTotal !== undefined && (Number(r.jetonLiquidoTotal) || 0) > 0.004) ? 'text-emerald-400' : ((r.descontoIrTotal !== undefined && (Number(r.jetonLiquidoTotal) || 0) < -0.004) ? 'text-red-400' : 'text-slate-300'), 'jetonLiquido')}
           ${itemResumo('Itens de dados', r.itens ?? 0)}
           ${itemResumo('Tamanho', tamanho(r.tamanho || 0))}
           ${itemResumoDestaque('★ Conciliação de Jetons', textoJeton)}
@@ -435,6 +443,22 @@
         }
         set('ciclo', nomeCiclo);
         set('mesRecebimento', mes);
+
+        if (typeof JetBackup.calcularTotaisCiclosFechados === 'function') {
+          const tot = JetBackup.calcularTotaisCiclosFechados(dados);
+          const setValorCor = (ind, texto, cor) => {
+            const el = card.querySelector('[data-ind="' + ind + '"]');
+            if (!el) return;
+            el.textContent = texto;
+            el.classList.remove('text-emerald-400', 'text-red-400', 'text-slate-300', 'text-white');
+            el.classList.add(cor);
+          };
+          const rotDesc = card.querySelector('[data-rotulo="descontoIr"]');
+          if (rotDesc) rotDesc.textContent = 'DESCONTO IR (' + formatarAliquotaBk(tot.aliquotaIr) + '%)';
+          setValorCor('jetonBruto', moeda(tot.jetonBruto), tot.jetonBruto > 0.004 ? 'text-emerald-400' : 'text-slate-300');
+          setValorCor('descontoIr', moeda(tot.descontoIr), tot.descontoIr > 0.004 ? 'text-red-400' : 'text-slate-300');
+          setValorCor('jetonLiquido', moeda(tot.jetonLiquido), tot.jetonLiquido > 0.004 ? 'text-emerald-400' : (tot.jetonLiquido < -0.004 ? 'text-red-400' : 'text-slate-300'));
+        }
       } catch (e) { /* mantém os valores já exibidos */ }
     }
   }

@@ -198,27 +198,23 @@
   <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-8 flex-grow">
 
     <!-- BANNER DA PÁGINA -->
-    <section
-      class="rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-brand-dark border border-slate-800 shadow-xl p-6 sm:p-8">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div class="flex items-center space-x-3 mb-2">
-            <i class="fa-solid fa-file-invoice-dollar text-brand-500 text-2xl"></i>
+    <section class="rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-brand-dark border border-slate-800 shadow-xl p-6 sm:p-8">
+      <div class="flex flex-col items-center justify-center gap-2 text-center">
+        <i class="fa-solid fa-file-invoice-dollar text-brand-500 text-2xl"></i>
             <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">
-              GESTÃO DE <span class="text-brand-500">VALORES DO JETON</span>
-            </h1>
-          </div>
-          <p class="text-justify text-sm sm:text-base text-slate-400 font-medium">
+              GESTÃO DE <span class="text-brand-500">VALORES DO JETON</span></h1>
+      </div>
+      <p class="text-justify text-sm sm:text-base text-slate-400 font-medium">
             REGISTRO DOS VALORES DE JETON DO JETCONTROL (REGISTRO PESSOAL), DA DGAD (REGISTRO DA DIVISÃO DE
             FISCALIZAÇÃO) E DO CONTRACHEQUE (O QUE RECEBEREI NA CONTA) COM CÁLCULO DE DIFERENÇAS E IRPF.
-          </p>
-        </div>
+      </p>
+        
         <div class="flex items-center gap-2">
           <label for="inputAnoFiltro" class="text-xs font-bold text-slate-400 uppercase">ANO:</label>
           <input type="number" id="inputAnoFiltro" readonly disabled
             class="w-24 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-center text-sm font-bold text-white focus:outline-none focus:border-brand-500" />
         </div>
-      </div>
+      
     </section>
 
     <!-- NAVEGAÇÃO DE ABAS INTERNAS -->
@@ -1227,7 +1223,7 @@
               </div>
               <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                 <span class="text-slate-400 font-semibold">MÉDIA ANUAL:</span>
-                <span class="text-red-400 font-black text-sm">${(irpf.reduce((a, b) => a + b, 0) / irpf.length).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2, roundingMode: 'trunc' })}</span>
+                <span class="text-red-400 font-black text-sm">${(irpf.reduce((a, b) => a + b, 0) / irpf.length).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2, roundingMode: 'trunc' })}%</span>
               </div>
             </div>
           </div>
@@ -1263,11 +1259,11 @@
           </div>
           <div class="p-3 text-center sm:border-r border-slate-800">
             <p class="text-[11px] font-bold text-slate-400 uppercase">Menor Jeton Anual</p>
-            <p class="text-base font-black ${corValorMoeda(min.sum, 'text-blue-400')} mt-1">${formatMoeda(min.sum)} (${min.year})</p>
+            <p class="text-base font-black ${corValorMoeda(min.sum, 'text-emerald-400')} mt-1">${formatMoeda(min.sum)} (${min.year})</p>
           </div>
           <div class="p-3 text-center">
             <p class="text-[11px] font-bold text-slate-400 uppercase">Média Geral Anual</p>
-            <p class="text-base font-black ${corValorMoeda(avg, 'text-brand-400')} mt-1">${formatMoeda(avg)}</p>
+            <p class="text-base font-black ${corValorMoeda(avg, 'text-emerald-400')} mt-1">${formatMoeda(avg)}</p>
           </div>
         </div>
       `;

@@ -370,8 +370,12 @@
         const elAuxiliosRec = el('recValorRecebivelAuxilios');
         const diariasRec = elDiariasRec ? moedaParaNumero(elDiariasRec.textContent) : 0;
         const auxiliosRec = elAuxiliosRec ? moedaParaNumero(elAuxiliosRec.textContent) : 0;
+        const elHosp = el('recValorHospedagem');
+        const hospedagem = elHosp
+          ? moedaParaNumero(elHosp.textContent)
+          : (Array.isArray(c.escalasData) ? c.escalasData.reduce((s, e) => s + (parseFloat(e && e.valorHospedagem) || 0), 0) : 0);
         const descNovo = jeton * (pct / 100);
-        const realNovo = (jeton - descNovo) + diariasRec + auxiliosRec;
+        const realNovo = (jeton - descNovo) + diariasRec + auxiliosRec - hospedagem;
         if (c.aliquotaIR === pct && Math.abs(descAntigo - descNovo) < 0.01 && Math.abs(realAntigo - realNovo) < 0.01) return;
         const fator = realAntigo > 0 ? realNovo / realAntigo : 1;
         elDesc.textContent = formatarMoedaBR(descNovo);
@@ -411,14 +415,18 @@
       const diariasRec = lerEl('recValorRecebivelDiarias');
       const auxiliosRec = lerEl('recValorRecebivelAuxilios');
       const desconto = lerEl('recValorDescontoIR');
+      const hospedagem = temp.querySelector('#recValorHospedagem')
+        ? lerEl('recValorHospedagem')
+        : (Array.isArray(ciclo.escalasData) ? ciclo.escalasData.reduce((s, e) => s + (parseFloat(e && e.valorHospedagem) || 0), 0) : 0);
       const liquida = temJeton
-        ? ((jeton - desconto) + diariasRec + auxiliosRec)
+        ? ((jeton - desconto) + diariasRec + auxiliosRec - hospedagem)
         : lerEl('recValorRealJeton');
       return {
-        bruta: temJeton ? (jeton + diariasRec + auxiliosRec) : (liquida + desconto),
+        bruta: temJeton ? (jeton + diariasRec + auxiliosRec) : (liquida + desconto + hospedagem),
         diarias,
         diariasNaoRec,
         diariasRec,
+        hospedagem,
         desconto,
         liquida
       };
@@ -500,7 +508,7 @@
           const val = moedaParaNumero(txt);
           if (val > 0.004) {
             const paiTxt = (el.parentElement ? el.parentElement.textContent : '').toUpperCase();
-            const ehExcecao = /DESCONTO|PERDA|DI[ÁA]RIA|AUX[ÍI]LIO|DGAD|BALAN[ÇC]O|CONTRACHEQUE/.test(paiTxt);
+            const ehExcecao = /DESCONTO|PERDA|HOSPEDAGEM|DI[ÁA]RIA|AUX[ÍI]LIO|DGAD|BALAN[ÇC]O|CONTRACHEQUE/.test(paiTxt);
             if (idsEmerald.has(el.id) || (!ehExcecao && el.classList.contains('text-white'))) {
               el.classList.remove('text-white', 'text-slate-300', 'text-cyan-400', 'text-blue-400');
               el.classList.add('text-emerald-400');
@@ -571,6 +579,7 @@
         + `<span class="block text-sm text-slate-300">VALOR DAS DIÁRIAS: <span class="${corValorMoeda(r.diarias, 'text-amber-400')} font-black">${formatarMoedaBR(r.diarias)}</span></span>`
         + `<span class="block text-sm text-slate-300">VALOR NÃO RECEBIDO DAS DIÁRIAS: <span class="${corValorMoeda(r.diariasNaoRec, 'text-red-400')} font-black">${formatarMoedaBR(r.diariasNaoRec)}</span></span>`
         + `<span class="block text-sm text-slate-300">VALOR RECEBIDO DAS DIÁRIAS: <span class="${corValorMoeda(r.diariasRec, 'text-amber-400')} font-black">${formatarMoedaBR(r.diariasRec)}</span></span>`
+        + `<span class="block text-sm text-slate-300">VALOR DA HOSPEDAGEM: <span class="${corValorMoeda(r.hospedagem, 'text-red-400')} font-black">${formatarMoedaBR(r.hospedagem)}</span></span>`
         + linhaPerda
         + `<span class="block text-sm text-slate-300">ALÍQUOTA IR: <span class="text-red-400 font-black">${rotuloAliquotaIR(aliquotaIRDoCiclo(ciclo))}</span></span>`
         + `<span class="block text-sm text-slate-300">DESCONTO IR: <span class="${corValorMoeda(r.desconto, 'text-red-400')} font-black">${formatarMoedaBR(r.desconto)}</span></span>`
@@ -1569,7 +1578,7 @@ function centralizarCelulasOrganograma(html) {
       const valor = pdfNumeroDe(l.v);
       const st = pdfStatusTag(l.tag);
       if (/^VALOR DI[ÁA]RIO (DO JETON|TOTAL|REAL)/.test(rot)) return PDF_CORES.emerald;
-      if (/DESCONTO IR|PERDA DE RENDIMENTO/.test(rot)) return PDF_CORES.red;
+      if (/DESCONTO IR|PERDA DE RENDIMENTO|VALOR DA HOSPEDAGEM/.test(rot)) return valor > 0 ? PDF_CORES.red : PDF_CORES.preto;
       if (/^QTD\. DE (ATIVIDADES|HORAS)|^VALOR POR HORA/.test(rot)) return PDF_CORES.preto;
       if (/PERCEPT[ÍI]VEL|TOTAL DI[ÁA]RIO (DAS DI|DOS AUX)/.test(rot)) return valor > 0 ? PDF_CORES.amber : PDF_CORES.preto;
       if (/DI[ÁA]RIA|AUX[ÍI]LIO/.test(rot)) {

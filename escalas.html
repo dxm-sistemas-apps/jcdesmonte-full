@@ -406,6 +406,12 @@
           <span id="recValorRecebivelDiarias" class="text-xl font-black text-amber-400">R$ 0,00</span>
         </div>
 
+        <!-- VALOR DA HOSPEDAGEM -->
+        <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1">
+          <span class="block text-sm uppercase font-bold text-slate-400">Valor da Hospedagem</span>
+          <span id="recValorHospedagem" class="text-xl font-black text-slate-300">R$ 0,00</span>
+        </div>
+
         <!-- VALOR RECEBIDO DOS AUXÍLIOS -->
         <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1">
           <span class="block text-sm uppercase font-bold text-slate-400">Valor Recebido dos Auxílios</span>
@@ -740,6 +746,15 @@
             </div>
           </div>
 
+          <!-- VALOR DA HOSPEDAGEM (CONDICIONAL AO PERNOITE = SIM) -->
+          <div id="wrapperValorHospedagem" class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 hidden">
+            <div>
+              <label for="valorHospedagem" class="block text-xs uppercase font-bold text-slate-400 mb-1">Valor da Hospedagem</label>
+              <input type="text" inputmode="numeric" autocomplete="off" id="valorHospedagem" placeholder="R$ 0,00"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-red-400 font-bold text-sm focus:outline-none focus:border-brand-500">
+            </div>
+          </div>
+
           <!-- RECEBIMENTO DE CADA DIÁRIA/AUXÍLIO NESTA ESCALA -->
           <div class="pt-2">
             <p class="text-xs font-bold uppercase text-white mb-1">Itens Recebíveis Nesta Escala</p>
@@ -1065,6 +1080,14 @@
         </div>
 
         <hr class="border-slate-800">
+
+        <div id="modalWrapperValorHospedagem" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="modalValorHospedagem" class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Valor da Hospedagem</label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="modalValorHospedagem" placeholder="R$ 0,00"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-red-400 font-bold text-xs focus:outline-none focus:border-brand-500">
+          </div>
+        </div>
 
         <div>
           <p class="text-[11px] font-bold uppercase text-white mb-2">Itens Recebíveis Nesta Escala</p>
@@ -1393,6 +1416,39 @@
       return (num || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
+    function desformatarMoedaEscala(valStr) {
+      if (typeof valStr === 'number') return isFinite(valStr) ? valStr : 0;
+      if (!valStr) return 0;
+      const str = String(valStr).trim();
+      if (!str) return 0;
+      if (/^\d+(?:\.\d+)?$/.test(str)) return parseFloat(str) || 0;
+      const limpo = str.replace(/\D/g, '');
+      return limpo ? (parseFloat(limpo) / 100) : 0;
+    }
+
+    function valorHospedagemAtual(prefixo) {
+      const id = prefixo ? `${prefixo}ValorHospedagem` : 'valorHospedagem';
+      const el = document.getElementById(id);
+      if (!el || el.disabled) return 0;
+      const wrapId = prefixo ? `${prefixo}WrapperValorHospedagem` : 'wrapperValorHospedagem';
+      const wrap = document.getElementById(wrapId);
+      if (wrap && wrap.classList.contains('hidden')) return 0;
+      return desformatarMoedaEscala(el.value);
+    }
+
+    function configurarMascaraHospedagem(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', function (e) {
+        const limpo = e.target.value.replace(/\D/g, '');
+        e.target.value = limpo ? formatarMoeda(parseFloat(limpo) / 100) : '';
+        if (id === 'valorHospedagem') {
+          calcularValoresEscala();
+          salvarRascunhoForm();
+        }
+      });
+    }
+
     function verificarElegibilidade(localStr) {
       if (!localStr) return false;
       const upper = localStr.toUpperCase().trim();
@@ -1560,6 +1616,7 @@
         atividadesExtrasTarde: lerAtividadesExtras('Tarde'),
         atividadesExtrasNoite: lerAtividadesExtras('Noite'),
         percepcaoQuartoJeton: document.getElementById('percepcaoQuartoJeton').value,
+        valorHospedagem: document.getElementById('valorHospedagem') ? document.getElementById('valorHospedagem').value : '',
         notaVtr: document.getElementById('notaVtr').value,
         notaLocalManha: document.getElementById('notaLocalManha').value,
         notaLocalTarde: document.getElementById('notaLocalTarde').value,
@@ -1598,6 +1655,11 @@
         document.getElementById('pernoiteManha').value = esc.pernoiteManha || '';
         document.getElementById('pernoiteTarde').value = esc.pernoiteTarde || '';
         document.getElementById('pernoiteNoite').value = esc.pernoiteNoite || '';
+        gerenciarCamposPernoite();
+        if (document.getElementById('valorHospedagem')) {
+          const vhRasc = desformatarMoedaEscala(esc.valorHospedagem);
+          document.getElementById('valorHospedagem').value = vhRasc > 0 ? formatarMoeda(vhRasc) : '';
+        }
 
         document.querySelectorAll('input[name="funcaoManha"]').forEach(cb => { cb.checked = esc.funcaoManha?.includes(cb.value); });
         document.querySelectorAll('input[name="funcaoTarde"]').forEach(cb => { cb.checked = esc.funcaoTarde?.includes(cb.value); });
@@ -1958,6 +2020,17 @@
         wrapperQuartoJeton.classList.add('hidden');
         selQuartoJeton.removeAttribute('required');
         selQuartoJeton.value = '';
+      }
+
+      const temPernoiteSim = ['pernoiteManha', 'pernoiteTarde', 'pernoiteNoite'].some(id => {
+        const el = document.getElementById(id);
+        return el && el.value === 'SIM';
+      });
+      const wrapperHosp = document.getElementById('wrapperValorHospedagem');
+      const inputHosp = document.getElementById('valorHospedagem');
+      if (wrapperHosp) {
+        wrapperHosp.classList.toggle('hidden', !temPernoiteSim);
+        if (!temPernoiteSim && inputHosp) inputHosp.value = '';
       }
 
       calcularValoresEscala();
@@ -2426,7 +2499,7 @@
       const idify = (nome) => prefixo ? `${prefixo}${nome.charAt(0).toUpperCase()}${nome.slice(1)}` : nome;
       const idsHorarios = [idify('horarioSaida'), idify('horarioChegada')];
       idsHorarios.push(idify('kmInicial'), idify('kmFinal'));
-      const idsDemais = [idify('percepcaoQuartoJeton')];
+      const idsDemais = [idify('percepcaoQuartoJeton'), idify('valorHospedagem')];
       ['Manha', 'Tarde', 'Noite'].forEach(periodo => {
         idsDemais.push(idify(`local${periodo}`), idify(`natureza${periodo}`), idify(`pernoite${periodo}`), idify(`jeton${periodo}`), idify(`qtdAtividade${periodo}`));
       });
@@ -2579,10 +2652,11 @@
       }
 
       if (horasTrabalhadasNum > 0) {
-        const valorDiarioRealAposIRAtual = totalJeton * fatorLiquidoIR() + diariasComputadasAtual + auxiliosComputadosAtual;
+        const valorHospAtual = valorHospedagemAtual('');
+        const valorDiarioRealAposIRAtual = totalJeton * fatorLiquidoIR() + diariasComputadasAtual + auxiliosComputadosAtual - valorHospAtual;
         const valorPorHora = valorDiarioRealAposIRAtual / horasTrabalhadasNum;
         document.getElementById('calcValorHoraTrabalhada').value = `${formatarMoeda(valorPorHora)} /H`;
-        aplicarCorValorMoeda(document.getElementById('calcValorHoraTrabalhada'), valorPorHora, 'text-emerald-400');
+        aplicarCorValorMoeda(document.getElementById('calcValorHoraTrabalhada'), valorPorHora, valorPorHora < -0.004 ? 'text-red-400' : 'text-emerald-400');
       } else {
         document.getElementById('calcValorHoraTrabalhada').value = `R$ 0,00 /H`;
         aplicarCorValorMoeda(document.getElementById('calcValorHoraTrabalhada'), 0, 'text-emerald-400');
@@ -2833,7 +2907,7 @@
       let valorTotalJeton = 0;
       let totalHomeOffices = 0, totalHomeOfficesCompulsorio = 0, totalHomeOfficesReuniao = 0, totalHomeOfficesSolicitado = 0;
       let totalMinutosHomeOfficeReuniao = 0;
-      let totalKms = 0, totalAtividadesCiclo = 0;
+      let totalKms = 0, totalAtividadesCiclo = 0, valorTotalHospedagem = 0;
 
       escalasSalvas.forEach(esc => {
         const jetons = listaJetonsEscala(esc);
@@ -2864,6 +2938,7 @@
 
         totalKms += kmRodadosEscala(esc);
         totalAtividadesCiclo += totalAtividadesPorLocal(esc);
+        valorTotalHospedagem += (parseFloat(esc.valorHospedagem) || 0);
         const jetonStat = (parseFloat(esc.jetonManha) || 0) + (parseFloat(esc.jetonTarde) || 0) + ((parseFloat(esc.jetonNoite) || 0) * (esc.percepcaoQuartoJeton === 'SIM' ? 2 : 1));
         valorTotalJeton += jetonStat;
       });
@@ -2908,6 +2983,11 @@
       aplicarCorValorDiariaAux(document.getElementById('recValorAuxilios'), valorAuxilios);
       document.getElementById('recValorRecebivelDiarias').innerText = formatarMoeda(valorDiariasRecebivel);
       aplicarCorValorDiariaAux(document.getElementById('recValorRecebivelDiarias'), valorDiariasRecebivel);
+      const elRecHosp = document.getElementById('recValorHospedagem');
+      if (elRecHosp) {
+        elRecHosp.innerText = formatarMoeda(valorTotalHospedagem);
+        aplicarCorValorMoeda(elRecHosp, valorTotalHospedagem, 'text-red-400');
+      }
       document.getElementById('recValorRecebivelAuxilios').innerText = formatarMoeda(valorAuxiliosRecebivel);
       aplicarCorValorDiariaAux(document.getElementById('recValorRecebivelAuxilios'), valorAuxiliosRecebivel);
       const elBalancoDiarias = document.getElementById('recBalancoDiarias');
@@ -2924,9 +3004,9 @@
       aplicarCorValorMoeda(document.getElementById('recValorDescontoIR'), valorDescontoIR, 'text-red-400');
 
       const valorJetonAposIR = valorTotalJeton - valorDescontoIR;
-      const valorRealJeton = valorJetonAposIR + valorDiariasRecebivel + valorAuxiliosRecebivel;
+      const valorRealJeton = valorJetonAposIR + valorDiariasRecebivel + valorAuxiliosRecebivel - valorTotalHospedagem;
       document.getElementById('recValorRealJeton').innerText = formatarMoeda(valorRealJeton);
-      aplicarCorValorMoeda(document.getElementById('recValorRealJeton'), valorRealJeton, 'text-emerald-400');
+      aplicarCorValorMoeda(document.getElementById('recValorRealJeton'), valorRealJeton, valorRealJeton < -0.004 ? 'text-red-400' : 'text-emerald-400');
 
       const valorMedioEscala = qtdEscalas > 0 ? valorRealJeton / qtdEscalas : 0;
       document.getElementById('recValorMedioEscala').innerText = formatarMoeda(valorMedioEscala);
@@ -3167,8 +3247,9 @@
       horasTrabalhadasNum = diffMinutos / 60;
       horasTrabalhadasStr = formatarMinutosComoHoras(diffMinutos);
 
+      const valorHospedagemSalvar = valorHospedagemAtual('');
       if (horasTrabalhadasNum > 0) {
-        const valorDiarioRealAposIR = totalJeton * fatorLiquidoIR() + diariasComputadasSalvar + auxiliosComputadosSalvar;
+        const valorDiarioRealAposIR = totalJeton * fatorLiquidoIR() + diariasComputadasSalvar + auxiliosComputadosSalvar - valorHospedagemSalvar;
         const valorPorHora = valorDiarioRealAposIR / horasTrabalhadasNum;
         valorHoraStr = `${formatarMoeda(valorPorHora)} /H`;
       }
@@ -3215,6 +3296,7 @@
         jetonNoite: temNoite ? jNoite : 0,
         percepcaoQuartoJeton: temNoite ? percepcaoQuartoJeton : 'NAO',
         valorDiarioTotal,
+        valorHospedagem: valorHospedagemSalvar,
         valorDiarias: extrasEscala.valorDiarias,
         valorAuxilios: extrasEscala.valorAuxilios,
         valorDiariaAlimentacao: extrasEscala.diariaAlimentacao,
@@ -3830,6 +3912,11 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       document.getElementById('pernoiteManha').value = esc.pernoiteManha || '';
       document.getElementById('pernoiteTarde').value = esc.pernoiteTarde || '';
       document.getElementById('pernoiteNoite').value = esc.pernoiteNoite || '';
+      gerenciarCamposPernoite();
+      if (document.getElementById('valorHospedagem')) {
+        const vhEd = parseFloat(esc.valorHospedagem) || 0;
+        document.getElementById('valorHospedagem').value = vhEd > 0 ? formatarMoeda(vhEd) : '';
+      }
 
       document.getElementById('jetonManha').value = jetonInicialCampo(esc, 'Manha');
       document.getElementById('jetonTarde').value = jetonInicialCampo(esc, 'Tarde');
@@ -3976,8 +4063,9 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       const totalDecididoAuxilios = somaDecididos.rec.auxilios + somaDecididos.nao.auxilios;
       const jetonCard = (parseFloat(esc.jetonManha) || 0) + (parseFloat(esc.jetonTarde) || 0) + ((parseFloat(esc.jetonNoite) || 0) * (esc.percepcaoQuartoJeton === 'SIM' ? 2 : 1));
       const valorDiarioTotal = jetonCard + diariasComputadas + auxiliosComputados;
+      const valorHospedagemCard = parseFloat(esc.valorHospedagem) || 0;
       const valorDescontoIR = jetonCard * (ALIQ_IR_PCT / 100);
-      const valorDiarioRealAposIR = (jetonCard - valorDescontoIR) + diariasComputadas + auxiliosComputados;
+      const valorDiarioRealAposIR = (jetonCard - valorDescontoIR) + diariasComputadas + auxiliosComputados - valorHospedagemCard;
 
       let horasTrabalhadasNumCard = 0;
       if (esc.horarioSaida && esc.horarioChegada) {
@@ -4094,13 +4182,14 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
                   <div><strong>AUXÍLIO TRANSPORTE:</strong> <span class="${classeCorItemStatus(stCard.auxTransporte, valorItemCard('auxTransporte'))} font-bold">${formatarMoeda(valorItemCard('auxTransporte'))}</span>${badgeStatus(stCard.auxTransporte)}</div>
                   <div><strong>VALOR DIÁRIO PERCEPTÍVEL DOS AUXÍLIOS:</strong> <span class="${classeCorValorDiariaAux(totalDecididoAuxilios)} font-bold">${formatarMoeda(totalDecididoAuxilios)}</span></div>
                   <div><strong>VALOR DIÁRIO PERCEPTÍVEL DAS DIÁRIAS:</strong> <span class="${classeCorValorDiariaAux(totalDecididoDiarias)} font-bold">${formatarMoeda(totalDecididoDiarias)}</span></div>
+                  <div><strong>VALOR DA HOSPEDAGEM:</strong> <span class="${corValorMoeda(valorHospedagemCard, 'text-red-400')} font-bold">${formatarMoeda(valorHospedagemCard)}</span></div>
                   <div class="pt-2 mt-2 border-t-4 border-slate-600"><strong>QTD. DE ATIVIDADES:</strong> <span class="text-white font-bold">${esc.homeOffice === true ? 0 : (totalAtividadesEscala(esc) || 1)}</span></div>
                   <div><strong>QTD. DE HORAS TRABALHADAS:</strong> <span class="text-white font-bold">${formatarHorasDecimal(horasDecimalDaEscala(esc))}</span></div>
                   <div><strong>VALOR POR HORA TRABALHADA:</strong> <span class="${corValorMoeda(horasTrabalhadasNumCard > 0 ? (valorDiarioRealAposIR / horasTrabalhadasNumCard) : 0, 'text-emerald-400')} font-bold">${valorHoraStrCorrigido}</span></div>
                   <div><strong>LOGÍSTICA/DESLOCAMENTO:</strong> <span class="text-white font-bold">${formatarKmRodados(kmRodadosEscala(esc))}</span></div>
                   <div class="pt-2 mt-2 border-t-4 border-slate-600"><strong>VALOR DIÁRIO TOTAL:</strong> <span class="${corValorMoeda(valorDiarioTotal, 'text-emerald-400')} font-black text-sm">${formatarMoeda(valorDiarioTotal)}</span></div>
                   <div><strong>VALOR DIÁRIO DO DESCONTO IR:</strong> <span class="${corValorMoeda(valorDescontoIR, 'text-red-400')} font-black text-sm">${formatarMoeda(valorDescontoIR)}</span></div>
-                  <div><strong>VALOR DIÁRIO REAL APÓS IR:</strong> <span class="${corValorMoeda(valorDiarioRealAposIR, 'text-emerald-400')} font-black text-sm">${formatarMoeda(valorDiarioRealAposIR)}</span></div>
+                  <div><strong>VALOR DIÁRIO REAL APÓS IR:</strong> <span class="${corValorMoeda(valorDiarioRealAposIR, valorDiarioRealAposIR < -0.004 ? 'text-red-400' : 'text-emerald-400')} font-black text-sm">${formatarMoeda(valorDiarioRealAposIR)}</span></div>
                 `}
                 </div>
               </div>
@@ -4139,14 +4228,18 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       const diariasRec = lerEl('recValorRecebivelDiarias');
       const auxiliosRec = lerEl('recValorRecebivelAuxilios');
       const desconto = lerEl('recValorDescontoIR');
+      const hospedagem = temp.querySelector('#recValorHospedagem')
+        ? lerEl('recValorHospedagem')
+        : (Array.isArray(ciclo.escalasData) ? ciclo.escalasData.reduce((s, e) => s + (parseFloat(e && e.valorHospedagem) || 0), 0) : 0);
       const liquida = temJeton
-        ? ((jeton - desconto) + diariasRec + auxiliosRec)
+        ? ((jeton - desconto) + diariasRec + auxiliosRec - hospedagem)
         : lerEl('recValorRealJeton');
       return {
-        bruta: temJeton ? (jeton + diariasRec + auxiliosRec) : (liquida + desconto),
+        bruta: temJeton ? (jeton + diariasRec + auxiliosRec) : (liquida + desconto + hospedagem),
         diarias,
         diariasNaoRec,
         diariasRec,
+        hospedagem,
         desconto,
         liquida
       };
@@ -4237,6 +4330,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         + `<span class="block text-sm text-slate-300">VALOR DAS DIÁRIAS: <span class="${corValorMoeda(r.diarias, 'text-amber-400')} font-black">${formatarMoedaBR(r.diarias)}</span></span>`
         + `<span class="block text-sm text-slate-300">VALOR NÃO RECEBIDO DAS DIÁRIAS: <span class="${corValorMoeda(r.diariasNaoRec, 'text-red-400')} font-black">${formatarMoedaBR(r.diariasNaoRec)}</span></span>`
         + `<span class="block text-sm text-slate-300">VALOR RECEBIDO DAS DIÁRIAS: <span class="${corValorMoeda(r.diariasRec, 'text-amber-400')} font-black">${formatarMoedaBR(r.diariasRec)}</span></span>`
+        + `<span class="block text-sm text-slate-300">VALOR DA HOSPEDAGEM: <span class="${corValorMoeda(r.hospedagem, 'text-red-400')} font-black">${formatarMoedaBR(r.hospedagem)}</span></span>`
         + linhaPerda
         + `<span class="block text-sm text-slate-300">ALÍQUOTA IR: <span class="text-red-400 font-black">${rotuloAliquotaIR(aliquotaIRDoCiclo(ciclo))}</span></span>`
         + `<span class="block text-sm text-slate-300">DESCONTO IR: <span class="${corValorMoeda(r.desconto, 'text-red-400')} font-black">${formatarMoedaBR(r.desconto)}</span></span>`
@@ -4414,7 +4508,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       let valorDiariasNaoRec = 0, valorAuxiliosNaoRec = 0;
       let totalHomeOffices = 0, totalHomeOfficesCompulsorio = 0, totalHomeOfficesReuniao = 0, totalHomeOfficesSolicitado = 0;
       let totalMinutosHomeOfficeReuniao = 0;
-      let totalKms = 0, totalAtividadesCiclo = 0;
+      let totalKms = 0, totalAtividadesCiclo = 0, valorHospedagem = 0;
 
       escalasArr.forEach(esc => {
         const jetons = listaJetonsEscala(esc);
@@ -4438,6 +4532,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
 
         totalKms += kmRodadosEscala(esc);
         totalAtividadesCiclo += totalAtividadesPorLocal(esc);
+        valorHospedagem += (parseFloat(esc.valorHospedagem) || 0);
         const jetonStat = (parseFloat(esc.jetonManha) || 0) + (parseFloat(esc.jetonTarde) || 0) + ((parseFloat(esc.jetonNoite) || 0) * (esc.percepcaoQuartoJeton === 'SIM' ? 2 : 1));
         valorTotalJeton += jetonStat;
 
@@ -4473,7 +4568,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       const aliqIR = ALIQ_IR_PCT;
       const valorDescontoIR = valorTotalJeton * (aliqIR / 100);
       const valorJetonAposIR = valorTotalJeton - valorDescontoIR;
-      const valorRealJeton = valorJetonAposIR + valorDiariasRecebivel + valorAuxiliosRecebivel;
+      const valorRealJeton = valorJetonAposIR + valorDiariasRecebivel + valorAuxiliosRecebivel - valorHospedagem;
       const balancoDiarias = -valorDiariasNaoRec;
       const balancoAuxilios = -valorAuxiliosNaoRec;
 
@@ -4486,7 +4581,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         totalEscalas: qtdEscalas, horasTotais, minutosTotais,
         valorTotalJeton, valorMedioEscala, valorMedioAtividade, valorMedioHora,
         valorDiarias, valorAuxilios, valorDiariasRecebivel, valorAuxiliosRecebivel,
-        balancoDiarias, balancoAuxilios, valorDescontoIR, valorRealJeton,
+        balancoDiarias, balancoAuxilios, valorHospedagem, valorDescontoIR, valorRealJeton,
         totalHomeOffices, totalHomeOfficesCompulsorio, totalHomeOfficesReuniao, totalHomeOfficesSolicitado,
         horasHomeOfficeReuniao, minutosHomeOfficeReuniao,
         totalKms, totalAtividadesCiclo, aliqIR
@@ -4531,6 +4626,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
             <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1"><span class="block text-xs uppercase font-bold text-slate-400">Valor das Diárias</span><span id="recValorDiarias" class="text-xl font-black ${classeCorValorDiariaAux(v.valorDiarias)}">${formatarMoeda(v.valorDiarias)}</span></div>
             <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1"><span class="block text-xs uppercase font-bold text-slate-400">Valor dos Auxílios</span><span id="recValorAuxilios" class="text-xl font-black ${classeCorValorDiariaAux(v.valorAuxilios)}">${formatarMoeda(v.valorAuxilios)}</span></div>
             <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1"><span class="block text-xs uppercase font-bold text-slate-400">Valor Recebido das Diárias</span><span id="recValorRecebivelDiarias" class="text-xl font-black ${classeCorValorDiariaAux(v.valorDiariasRecebivel)}">${formatarMoeda(v.valorDiariasRecebivel)}</span></div>
+            <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1"><span class="block text-xs uppercase font-bold text-slate-400">Valor da Hospedagem</span><span id="recValorHospedagem" class="text-xl font-black ${corValorMoeda(v.valorHospedagem, 'text-red-400')}">${formatarMoeda(v.valorHospedagem)}</span></div>
             <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1"><span class="block text-xs uppercase font-bold text-slate-400">Valor Recebido dos Auxílios</span><span id="recValorRecebivelAuxilios" class="text-xl font-black ${classeCorValorDiariaAux(v.valorAuxiliosRecebivel)}">${formatarMoeda(v.valorAuxiliosRecebivel)}</span></div>
             <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1"><span class="block text-xs uppercase font-bold text-slate-400">Valor Não Recebido das Diárias</span><span id="recBalancoDiarias" class="text-xl font-black ${classeCorValorDiariaAux(v.balancoDiarias)}">${formatarMoeda(v.balancoDiarias)}</span></div>
             <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl space-y-1"><span class="block text-xs uppercase font-bold text-slate-400">Valor Não Recebido dos Auxílios</span><span id="recBalancoAuxilios" class="text-xl font-black ${classeCorValorDiariaAux(v.balancoAuxilios)}">${formatarMoeda(v.balancoAuxilios)}</span></div>
@@ -4550,6 +4646,16 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         if (!el) return;
         el.classList.toggle('hidden', !!idComValor && id !== idComValor);
       });
+      const temPernoiteSimModal = periodos.some(id => {
+        const el = document.getElementById(id);
+        return el && el.value === 'SIM';
+      });
+      const wHospModal = document.getElementById('modalWrapperValorHospedagem');
+      const iHospModal = document.getElementById('modalValorHospedagem');
+      if (wHospModal) {
+        wHospModal.classList.toggle('hidden', !temPernoiteSimModal);
+        if (!temPernoiteSimModal && iHospModal) iHospModal.value = '';
+      }
     }
     ['modalPernoiteManha', 'modalPernoiteTarde', 'modalPernoiteNoite'].forEach(id => {
       const el = document.getElementById(id);
@@ -4640,6 +4746,10 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       document.getElementById('modalPernoiteTarde').value = esc.pernoiteTarde || '';
       document.getElementById('modalPernoiteNoite').value = esc.pernoiteNoite || '';
       aplicarVisibilidadePernoiteModal();
+      if (document.getElementById('modalValorHospedagem')) {
+        const vhMod = parseFloat(esc.valorHospedagem) || 0;
+        document.getElementById('modalValorHospedagem').value = vhMod > 0 ? formatarMoeda(vhMod) : '';
+      }
 
       document.getElementById('modalJetonManha').value = jetonInicialCampo(esc, 'Manha');
       document.getElementById('modalJetonTarde').value = jetonInicialCampo(esc, 'Tarde');
@@ -4897,8 +5007,9 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       const diffMinutos = minutosChegada - minutosSaida;
       horasTrabalhadasNum = diffMinutos / 60;
       horasTrabalhadasStr = formatarMinutosComoHoras(diffMinutos);
+      const valorHospedagemModal = valorHospedagemAtual('modal');
       if (horasTrabalhadasNum > 0) {
-        const valorDiarioRealAposIR = (jManha + jTarde + jNoiteEfetivo) * fatorLiquidoIR() + diariasComputadasModal + auxiliosComputadosModal;
+        const valorDiarioRealAposIR = (jManha + jTarde + jNoiteEfetivo) * fatorLiquidoIR() + diariasComputadasModal + auxiliosComputadosModal - valorHospedagemModal;
         valorHoraStr = `${formatarMoeda(valorDiarioRealAposIR / horasTrabalhadasNum)} /H`;
       }
 
@@ -4920,6 +5031,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         jetonManha: jManha, jetonTarde: jTarde, jetonNoite: jNoite,
         percepcaoQuartoJeton,
         valorDiarioTotal,
+        valorHospedagem: valorHospedagemModal,
         valorDiarias: extras.valorDiarias,
         valorAuxilios: extras.valorAuxilios,
         valorDiariaAlimentacao: extras.diariaAlimentacao,
@@ -5040,6 +5152,8 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         preencherKmInicialAutomatico(false);
       });
     }
+    configurarMascaraHospedagem('valorHospedagem');
+    configurarMascaraHospedagem('modalValorHospedagem');
     atualizarDatalistVtr();
     // Estado inicial: sem decisão de Home Office = campos travados
     try { aplicarBloqueioCamposHomeOffice(''); } catch (e) { console.error(e); }

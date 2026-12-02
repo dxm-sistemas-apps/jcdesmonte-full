@@ -1311,10 +1311,60 @@
       ['FISCALIZAÇÃO DE', 'RETIRADA DE MATERIAL'],
       ['FISCALIZAÇÃO', 'DE APOIO']
     ];
-    function registrarNatureza(mapa, nat) {
+    const NATUREZAS_NAO_ACUMULAM_MESMO_LOCAL = new Set([
+      'FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA',
+      'FISCALIZAÇÃO DE FORÇA TAREFA',
+      'FISCALIZAÇÃO DE LEVANTAMENTO DE PONTO',
+      'FISCALIZAÇÃO DE RETIRADA DE MATERIAL',
+      'FISCALIZAÇÃO DE APOIO'
+    ]);
+    function normalizarLocalNatureza(loc) {
+      return String(loc || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+    }
+    function registrarNatureza(mapa, nat, local, vistosEscala) {
       if (!nat) return;
       const k = String(nat).trim().toUpperCase();
-      if (Object.prototype.hasOwnProperty.call(mapa, k)) mapa[k]++;
+      if (!Object.prototype.hasOwnProperty.call(mapa, k)) return;
+      if (vistosEscala && NATUREZAS_NAO_ACUMULAM_MESMO_LOCAL.has(k)) {
+        const locNorm = normalizarLocalNatureza(local);
+        if (locNorm) {
+          const chavePar = k + '||' + locNorm;
+          if (vistosEscala.has(chavePar)) return;
+          vistosEscala.add(chavePar);
+        }
+      }
+      mapa[k]++;
+    }
+    function registrarNaturezasEscala(mapa, esc) {
+      if (!esc || esc.homeOffice === true) return;
+      const vistos = new Set();
+      ['Manha', 'Tarde', 'Noite'].forEach(P => {
+        registrarNatureza(mapa, esc['natureza' + P], esc['local' + P], vistos);
+        (esc['atividadesExtras' + P] || []).forEach(a => {
+          if (a) registrarNatureza(mapa, a.natureza, a.local, vistos);
+        });
+      });
+    }
+    function registrarNaturezasHtmlEscalas(mapa, htmlEscalas) {
+      if (!htmlEscalas) return;
+      const tmpNat = document.createElement('div');
+      tmpNat.innerHTML = htmlEscalas;
+      const cards = tmpNat.querySelectorAll('#containerCardsEscalas > div, .pdf-card');
+      cards.forEach(card => {
+        if (card.querySelector('i.fa-house-laptop')) return;
+        const vistos = new Set();
+        let ultimoLocal = '';
+        card.querySelectorAll('p').forEach(p => {
+          const st = p.querySelector('strong');
+          if (!st) return;
+          const rot = st.textContent.trim();
+          if (/^LOCAL(\s*\(\d+ª ATIVIDADE\))?:$/.test(rot)) {
+            ultimoLocal = p.textContent.replace(st.textContent, '').trim();
+          } else if (/^NATUREZA(\s*\(\d+ª ATIVIDADE\))?:$/.test(rot)) {
+            registrarNatureza(mapa, p.textContent.replace(st.textContent, '').trim(), ultimoLocal, vistos);
+          }
+        });
+      });
     }
 
     function dadosJetonValoresDoCiclo(c) {
@@ -2071,21 +2121,9 @@
 
         // Contabiliza naturezas do ciclo fechado (via escalasData ou fallback HTML)
         if (Array.isArray(ciclo.escalasData) && ciclo.escalasData.length) {
-          ciclo.escalasData.forEach(e => {
-            if (!e || e.homeOffice === true) return;
-            ['Manha', 'Tarde', 'Noite'].forEach(P => {
-              registrarNatureza(contagemNaturezas, e['natureza' + P]);
-              (e['atividadesExtras' + P] || []).forEach(a => { if (a) registrarNatureza(contagemNaturezas, a.natureza); });
-            });
-          });
+          ciclo.escalasData.forEach(e => registrarNaturezasEscala(contagemNaturezas, e));
         } else if (ciclo.escalas) {
-          const tmpNat = document.createElement('div'); tmpNat.innerHTML = ciclo.escalas;
-          tmpNat.querySelectorAll('p').forEach(p => {
-            const st = p.querySelector('strong');
-            if (st && /^NATUREZA(\s*\(\d+ª ATIVIDADE\))?:$/.test(st.textContent.trim())) {
-              registrarNatureza(contagemNaturezas, p.textContent.replace(st.textContent, '').trim());
-            }
-          });
+          registrarNaturezasHtmlEscalas(contagemNaturezas, ciclo.escalas);
         }
         const jvCiclo = dadosJetonValoresDoCiclo(ciclo);
 
@@ -2241,10 +2279,7 @@
             return { itensJornada: jvInfo.itens, totalAuxDec: jvInfo.totalAuxDec, totalDiaDec: jvInfo.totalDiaDec };
           })()
         });
-        ['Manha', 'Tarde', 'Noite'].forEach(P => {
-          registrarNatureza(contagemNaturezas, escala['natureza' + P]);
-          (escala['atividadesExtras' + P] || []).forEach(a => { if (a) registrarNatureza(contagemNaturezas, a.natureza); });
-        });
+        registrarNaturezasEscala(contagemNaturezas, escala);
         }
 
         if (escala.homeOffice !== true) {

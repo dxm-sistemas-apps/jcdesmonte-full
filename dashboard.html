@@ -688,7 +688,7 @@
         <div class="chart-card-header">
           <div class="chart-card-title" id="title-chartNaturezas">Distribuição de Natureza da Atividade</div>
         </div>
-        <div class="chart-container" style="min-height: 380px;">
+        <div class="chart-container" style="min-height: 460px;">
           <canvas id="chartNaturezas"></canvas>
         </div>
       </div>
@@ -1297,6 +1297,8 @@
       'FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO',
       'FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA',
       'FISCALIZAÇÃO DE FORÇA TAREFA',
+      'FISCALIZAÇÃO DE LEVANTAMENTO DE PONTO',
+      'FISCALIZAÇÃO DE RETIRADA DE MATERIAL',
       'FISCALIZAÇÃO DE APOIO'
     ];
     const LABELS_NATUREZA_3L = [
@@ -1305,6 +1307,8 @@
       ['FISCALIZAÇÃO DE', 'RENOVAÇÃO DE CREDENCIAMENTO'],
       ['FISCALIZAÇÃO DE', 'APURAÇÃO DE DENÚNCIA'],
       ['FISCALIZAÇÃO DE', 'FORÇA TAREFA'],
+      ['FISCALIZAÇÃO DE', 'LEVANTAMENTO DE PONTO'],
+      ['FISCALIZAÇÃO DE', 'RETIRADA DE MATERIAL'],
       ['FISCALIZAÇÃO', 'DE APOIO']
     ];
     function registrarNatureza(mapa, nat) {
@@ -3462,7 +3466,7 @@
       if (graficosExtras.naturezas) graficosExtras.naturezas.destroy();
 
       const dados = NATUREZAS_ATIVIDADE.map(n => contagemNaturezas[n] || 0);
-      const cores = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+      const cores = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#84cc16', '#06b6d4'];
 
       graficosExtras.naturezas = new Chart(ctx, {
         type: 'bar',

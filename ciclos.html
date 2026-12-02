@@ -540,6 +540,85 @@
       });
       return t.innerHTML;
     }
+    const NATUREZAS_ATIVIDADE_CICLO = [
+      'FISCALIZAÇÃO DE EMPRESA CREDENCIADA',
+      'FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO',
+      'FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO',
+      'FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA',
+      'FISCALIZAÇÃO DE FORÇA TAREFA',
+      'FISCALIZAÇÃO DE LEVANTAMENTO DE PONTO',
+      'FISCALIZAÇÃO DE RETIRADA DE MATERIAL',
+      'FISCALIZAÇÃO DE APOIO'
+    ];
+    const NATUREZAS_NAO_ACUMULAM_MESMO_LOCAL_CICLO = new Set([
+      'FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA',
+      'FISCALIZAÇÃO DE FORÇA TAREFA',
+      'FISCALIZAÇÃO DE LEVANTAMENTO DE PONTO',
+      'FISCALIZAÇÃO DE RETIRADA DE MATERIAL',
+      'FISCALIZAÇÃO DE APOIO'
+    ]);
+    function normalizarLocalNaturezaCiclo(loc) {
+      return String(loc || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+    }
+    function registrarNaturezaCiclo(mapa, nat, local, vistosEscala) {
+      if (!nat) return;
+      const k = String(nat).trim().toUpperCase();
+      if (!Object.prototype.hasOwnProperty.call(mapa, k)) return;
+      if (vistosEscala && NATUREZAS_NAO_ACUMULAM_MESMO_LOCAL_CICLO.has(k)) {
+        const locNorm = normalizarLocalNaturezaCiclo(local);
+        if (locNorm) {
+          const chavePar = k + '||' + locNorm;
+          if (vistosEscala.has(chavePar)) return;
+          vistosEscala.add(chavePar);
+        }
+      }
+      mapa[k]++;
+    }
+    function contarNaturezasCiclo(ciclo) {
+      const mapa = {};
+      NATUREZAS_ATIVIDADE_CICLO.forEach(n => { mapa[n] = 0; });
+      if (Array.isArray(ciclo.escalasData) && ciclo.escalasData.length) {
+        ciclo.escalasData.forEach(e => {
+          if (!e || e.homeOffice === true) return;
+          const vistos = new Set();
+          ['Manha', 'Tarde', 'Noite'].forEach(P => {
+            registrarNaturezaCiclo(mapa, e['natureza' + P], e['local' + P], vistos);
+            (e['atividadesExtras' + P] || []).forEach(a => {
+              if (a) registrarNaturezaCiclo(mapa, a.natureza, a.local, vistos);
+            });
+          });
+        });
+      } else if (ciclo.escalas) {
+        const tmpNat = document.createElement('div');
+        tmpNat.innerHTML = ciclo.escalas;
+        const cards = tmpNat.querySelectorAll('#containerCardsEscalas > div, .pdf-card');
+        cards.forEach(card => {
+          if (card.querySelector('i.fa-house-laptop')) return;
+          const vistos = new Set();
+          let ultimoLocal = '';
+          card.querySelectorAll('p').forEach(p => {
+            const st = p.querySelector('strong');
+            if (!st) return;
+            const rot = st.textContent.trim();
+            if (/^LOCAL(\s*\(\d+ª ATIVIDADE\))?:$/.test(rot)) {
+              ultimoLocal = p.textContent.replace(st.textContent, '').trim();
+            } else if (/^NATUREZA(\s*\(\d+ª ATIVIDADE\))?:$/.test(rot)) {
+              registrarNaturezaCiclo(mapa, p.textContent.replace(st.textContent, '').trim(), ultimoLocal, vistos);
+            }
+          });
+        });
+      }
+      return mapa;
+    }
+    function htmlNaturezasCiclo(ciclo) {
+      const mapa = contarNaturezasCiclo(ciclo);
+      const linhas = NATUREZAS_ATIVIDADE_CICLO.map(nat => {
+        const qtd = mapa[nat] || 0;
+        const corQtd = qtd > 0 ? 'text-white' : 'text-slate-500';
+        return `<span class="block text-sm text-slate-300">${nat}: <span class="${corQtd} font-black">${qtd}</span></span>`;
+      }).join('');
+      return `<span class="block text-sm mt-2 font-bold text-slate-200">DISTRIBUIÇÃO DE NATUREZA DA ATIVIDADE:</span>` + linhas;
+    }
     // Mesma regra de BALANÇO/STATUS da página Jeton Valores (balanço = contracheque - JETCONTROL)
     function htmlJetonValoresCiclo(ciclo) {
       const d = lancamentoJetonDoCiclo(ciclo);
@@ -584,6 +663,7 @@
         + `<span class="block text-sm text-slate-300">ALÍQUOTA IR: <span class="text-red-400 font-black">${rotuloAliquotaIR(aliquotaIRDoCiclo(ciclo))}</span></span>`
         + `<span class="block text-sm text-slate-300">DESCONTO IR: <span class="${corValorMoeda(r.desconto, 'text-red-400')} font-black">${formatarMoedaBR(r.desconto)}</span></span>`
         + `<span class="block text-sm text-slate-300">RECEITA LÍQUIDA: <span class="${corValorMoeda(r.liquida, 'text-emerald-400')} font-black">${formatarMoedaBR(r.liquida)}</span></span>`
+        + htmlNaturezasCiclo(ciclo)
         + htmlJetonValoresCiclo(ciclo);
     }
 

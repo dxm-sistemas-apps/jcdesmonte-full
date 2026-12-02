@@ -1867,30 +1867,32 @@
       const f = numeroKm(document.getElementById('modalKmFinal').value);
       el.value = formatarKmRodados((i !== null && f !== null && f >= i) ? (f - i) : 0);
     }
-    function obterUltimoKmFinal() {
-      const buscarEmLista = (lista) => {
-        if (!Array.isArray(lista) || !lista.length) return null;
-        const ordenadas = lista.map((e, idx) => ({ e, idx })).sort((a, b) => {
+    function obterUltimoKmFinal(dataReferencia) {
+      try {
+        const todas = [];
+        const fechados = JSON.parse(localStorage.getItem(STORAGE_KEY_CICLOS_FECHADOS) || '[]');
+        fechados.forEach((c, cIdx) => {
+          (c && Array.isArray(c.escalasData) ? c.escalasData : []).forEach((e, idx) => {
+            todas.push({ e, ordem: cIdx * 10000 + idx });
+          });
+        });
+        const vigentes = JSON.parse(localStorage.getItem(STORAGE_KEY_ESCALAS) || '[]');
+        vigentes.forEach((e, idx) => {
+          todas.push({ e, ordem: 10000000 + idx });
+        });
+        const candidatas = todas.filter(({ e }) => {
+          if (!e || e.homeOffice === true) return false;
+          if (numeroKm(e.kmFinal) === null) return false;
+          if (dataReferencia && e.data && e.data >= dataReferencia) return false;
+          return true;
+        });
+        if (!candidatas.length) return null;
+        candidatas.sort((a, b) => {
           const da = (a.e && a.e.data) || '', db = (b.e && b.e.data) || '';
           if (da !== db) return db.localeCompare(da);
-          return b.idx - a.idx;
+          return b.ordem - a.ordem;
         });
-        for (const { e } of ordenadas) {
-          if (!e || e.homeOffice === true) continue;
-          const kf = numeroKm(e.kmFinal);
-          if (kf !== null) return kf;
-        }
-        return null;
-      };
-      try {
-        const vigentes = JSON.parse(localStorage.getItem(STORAGE_KEY_ESCALAS) || '[]');
-        const kmVig = buscarEmLista(vigentes);
-        if (kmVig !== null) return kmVig;
-        const fechados = JSON.parse(localStorage.getItem(STORAGE_KEY_CICLOS_FECHADOS) || '[]');
-        for (let i = fechados.length - 1; i >= 0; i--) {
-          const kmF = buscarEmLista(fechados[i] && fechados[i].escalasData);
-          if (kmF !== null) return kmF;
-        }
+        return numeroKm(candidatas[0].e.kmFinal);
       } catch (_) {}
       return null;
     }
@@ -1898,21 +1900,38 @@
       const editIdx = document.getElementById('editIndex');
       if (editIdx && editIdx.value !== '-1') return;
       const campoKmI = document.getElementById('kmInicial');
-      if (!campoKmI) return;
+      if (!campoKmI || campoKmI.disabled) return;
       const chkHO = document.getElementById('chkHomeOffice');
-      if (chkHO && chkHO.dataset.decidido === '1' && chkHO.checked === true) return;
-      if (!forcar && campoKmI.value.trim() !== '') return;
-      const ultimoKm = obterUltimoKmFinal();
+      if (!chkHO || chkHO.dataset.decidido !== '1' || chkHO.checked === true) return;
+      if (!forcar && campoKmI.dataset.editadoManual === '1' && campoKmI.value.trim() !== '') return;
+      const dataRef = (document.getElementById('dataAtividade') || {}).value || '';
+      const ultimoKm = obterUltimoKmFinal(dataRef);
       if (ultimoKm !== null) {
         campoKmI.value = ultimoKm;
+        campoKmI.dataset.editadoManual = '0';
         atualizarLogisticaForm();
       } else if (forcar) {
         campoKmI.value = '';
+        campoKmI.dataset.editadoManual = '0';
         atualizarLogisticaForm();
       }
     }
     ['kmInicial', 'kmFinal'].forEach(id => {
-      document.addEventListener('input', ev => { if (ev.target && ev.target.id === id) { atualizarLogisticaForm(); if (typeof salvarRascunhoForm === 'function') { try { salvarRascunhoForm(); } catch (e) {} } } });
+      document.addEventListener('input', ev => {
+        if (ev.target && ev.target.id === id) {
+          if (id === 'kmInicial') ev.target.dataset.editadoManual = ev.target.value.trim() !== '' ? '1' : '0';
+          atualizarLogisticaForm();
+          if (typeof salvarRascunhoForm === 'function') { try { salvarRascunhoForm(); } catch (e) {} }
+        }
+      });
+    });
+    document.addEventListener('change', ev => {
+      if (ev.target && ev.target.id === 'dataAtividade') {
+        const campoKmI = document.getElementById('kmInicial');
+        if (campoKmI && !campoKmI.disabled && campoKmI.dataset.editadoManual !== '1') {
+          preencherKmInicialAutomatico(true);
+        }
+      }
     });
     ['modalKmInicial', 'modalKmFinal'].forEach(id => {
       document.addEventListener('input', ev => { if (ev.target && ev.target.id === id) atualizarLogisticaModal(); });
@@ -2396,6 +2415,10 @@
       const chk = document.getElementById(chkId);
       if (!chk) return;
       const jaEstavaNesseEstado = chk.dataset.decidido === '1' && chk.checked === valor;
+      if (!prefixo) {
+        const campoKmAlt = document.getElementById('kmInicial');
+        if (campoKmAlt) campoKmAlt.dataset.editadoManual = '0';
+      }
       definirEstadoHomeOffice(prefixo, jaEstavaNesseEstado ? false : valor, !jaEstavaNesseEstado, '');
       chk.dispatchEvent(new Event('change'));
     }
@@ -3878,7 +3901,9 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       localStorage.removeItem(STORAGE_KEY_RASCUNHO);
       ITENS_RECEBIVEIS.forEach(sufixo => definirEstadoRecebivel('', sufixo, false, false));
       definirEstadoHomeOffice('', false, false, ''); // começa SEM decisão: campos travados até marcar o joinha
-      preencherKmInicialAutomatico(true);
+      const campoKmReset = document.getElementById('kmInicial');
+      if (campoKmReset) { campoKmReset.value = ''; campoKmReset.dataset.editadoManual = '0'; }
+      atualizarLogisticaForm();
       gerenciarCamposPernoite();
       calcularValoresEscala();
 

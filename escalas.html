@@ -529,7 +529,7 @@
   <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="HH:MM" id="horarioSaida" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-brand-500">
   <div class="mt-3">
     <label for="kmInicial" class="block text-xs uppercase font-bold text-slate-400 mb-1">Km Inicial</label>
-    <input type="number" id="kmInicial" autocomplete="off" inputmode="decimal" step="any" min="0" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-brand-500 disabled:opacity-50">
+    <input type="text" id="kmInicial" autocomplete="off" inputmode="numeric" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-brand-500 disabled:opacity-50">
   </div>
 </div>
         </div>
@@ -839,7 +839,7 @@
           <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="HH:MM" id="horarioChegada" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-brand-500">
           <div class="mt-3">
             <label for="kmFinal" class="block text-xs uppercase font-bold text-slate-400 mb-1">Km Final</label>
-            <input type="number" id="kmFinal" autocomplete="off" inputmode="decimal" step="any" min="0" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-brand-500 disabled:opacity-50">
+            <input type="text" id="kmFinal" autocomplete="off" inputmode="numeric" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-brand-500 disabled:opacity-50">
           </div>
         </div>
 
@@ -957,11 +957,11 @@
           </div>
           <div>
             <label for="modalKmInicial" class="block text-xs uppercase font-bold text-slate-400 mb-1">Km Inicial</label>
-            <input type="number" id="modalKmInicial" autocomplete="off" inputmode="decimal" step="any" min="0" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm disabled:opacity-50">
+            <input type="text" id="modalKmInicial" autocomplete="off" inputmode="numeric" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm disabled:opacity-50">
           </div>
           <div>
             <label for="modalKmFinal" class="block text-xs uppercase font-bold text-slate-400 mb-1">Km Final</label>
-            <input type="number" id="modalKmFinal" autocomplete="off" inputmode="decimal" step="any" min="0" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm disabled:opacity-50">
+            <input type="text" id="modalKmFinal" autocomplete="off" inputmode="numeric" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm disabled:opacity-50">
           </div>
           <div>
             <label class="block text-xs uppercase font-bold text-slate-400 mb-1">Logística/Deslocamento</label>
@@ -1560,33 +1560,8 @@
     }
 
     function sincronizarCotasExtrasInvisivel() {
-      return new Promise((resolve) => {
-        recalcularEAtualizarCotasExtras();
-        const iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = '0';
-        iframe.src = 'cotas-extras.html';
-
-        let concluido = false;
-        const concluir = () => {
-          if (concluido) return;
-          concluido = true;
-          window.removeEventListener('message', aoReceber);
-          if (document.body.contains(iframe)) document.body.removeChild(iframe);
-          resolve();
-        };
-        const aoReceber = (ev) => {
-          if (ev.source === iframe.contentWindow && ev.data && ev.data.tipo === 'jetcontrol-cotas-renderizado') {
-            setTimeout(concluir, 30);
-          }
-        };
-        window.addEventListener('message', aoReceber);
-        setTimeout(concluir, 6000);
-
-        document.body.appendChild(iframe);
-      });
+      recalcularEAtualizarCotasExtras();
+      return Promise.resolve();
     }
 
     let rascunhoJaCarregado = false;
@@ -1642,8 +1617,8 @@
         document.getElementById('dataAtividade').value = esc.dataAtividade || '';
         document.getElementById('horarioSaida').value = esc.horarioSaida || '';
         document.getElementById('horarioChegada').value = esc.horarioChegada || '';
-        document.getElementById('kmInicial').value = esc.kmInicial != null ? esc.kmInicial : '';
-        document.getElementById('kmFinal').value = esc.kmFinal != null ? esc.kmFinal : '';
+        document.getElementById('kmInicial').value = esc.kmInicial != null ? formatarTextoKm(esc.kmInicial) : '';
+        document.getElementById('kmFinal').value = esc.kmFinal != null ? formatarTextoKm(esc.kmFinal) : '';
         document.getElementById('localManha').value = esc.localManha || '';
         document.getElementById('localTarde').value = esc.localTarde || '';
         document.getElementById('localNoite').value = esc.localNoite || '';
@@ -1833,9 +1808,55 @@
     }
 
     // ===== Logística/deslocamento (Km) =====
+    function formatarTextoKm(v) {
+      if (v === '' || v === null || v === undefined) return '';
+      if (typeof v === 'number') {
+        if (!isFinite(v)) return '';
+        const [inteiro, decimal] = String(v).split('.');
+        const intFmt = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return decimal ? `${intFmt},${decimal}` : intFmt;
+      }
+      const s = String(v).trim();
+      if (!s) return '';
+      if (s.includes(',')) {
+        const idx = s.indexOf(',');
+        const intLimpo = s.slice(0, idx).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+        const decLimpo = s.slice(idx + 1).replace(/\D/g, '').slice(0, 2);
+        const intFmt = (intLimpo || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return `${intFmt},${decLimpo}`;
+      }
+      const digitos = s.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+      return digitos.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+    function aplicarMascaraCampoKm(el) {
+      if (!el) return;
+      const antes = el.value;
+      const cursor = el.selectionStart != null ? el.selectionStart : antes.length;
+      const digitosAntes = antes.slice(0, cursor).replace(/[^\d,]/g, '').length;
+      const formatado = formatarTextoKm(antes);
+      if (formatado === antes) return;
+      el.value = formatado;
+      let pos = 0, vistos = 0;
+      while (pos < formatado.length && vistos < digitosAntes) {
+        if (/[\d,]/.test(formatado[pos])) vistos++;
+        pos++;
+      }
+      try { el.setSelectionRange(pos, pos); } catch (_) {}
+    }
     function numeroKm(v) {
       if (v === '' || v === null || v === undefined) return null;
-      const n = parseFloat(String(v).replace(',', '.'));
+      if (typeof v === 'number') return isFinite(v) ? v : null;
+      const s = String(v).trim();
+      if (!s) return null;
+      if (s.includes(',')) {
+        const n = parseFloat(s.replace(/\./g, '').replace(',', '.'));
+        return isFinite(n) ? n : null;
+      }
+      if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+        const n = parseFloat(s.replace(/\./g, ''));
+        return isFinite(n) ? n : null;
+      }
+      const n = parseFloat(s.replace(',', '.'));
       return isFinite(n) ? n : null;
     }
     function kmRodadosEscala(esc) {
@@ -1907,7 +1928,7 @@
       const dataRef = (document.getElementById('dataAtividade') || {}).value || '';
       const ultimoKm = obterUltimoKmFinal(dataRef);
       if (ultimoKm !== null) {
-        campoKmI.value = ultimoKm;
+        campoKmI.value = formatarTextoKm(ultimoKm);
         campoKmI.dataset.editadoManual = '0';
         atualizarLogisticaForm();
       } else if (forcar) {
@@ -1919,6 +1940,7 @@
     ['kmInicial', 'kmFinal'].forEach(id => {
       document.addEventListener('input', ev => {
         if (ev.target && ev.target.id === id) {
+          aplicarMascaraCampoKm(ev.target);
           if (id === 'kmInicial') ev.target.dataset.editadoManual = ev.target.value.trim() !== '' ? '1' : '0';
           atualizarLogisticaForm();
           if (typeof salvarRascunhoForm === 'function') { try { salvarRascunhoForm(); } catch (e) {} }
@@ -1934,7 +1956,12 @@
       }
     });
     ['modalKmInicial', 'modalKmFinal'].forEach(id => {
-      document.addEventListener('input', ev => { if (ev.target && ev.target.id === id) atualizarLogisticaModal(); });
+      document.addEventListener('input', ev => {
+        if (ev.target && ev.target.id === id) {
+          aplicarMascaraCampoKm(ev.target);
+          atualizarLogisticaModal();
+        }
+      });
     });
 
     function totalAtividadesEscala(esc) {
@@ -3931,8 +3958,8 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       document.getElementById('dataAtividade').value = esc.data || '';
       document.getElementById('horarioSaida').value = esc.horarioSaida || '';
       document.getElementById('horarioChegada').value = esc.horarioChegada || '';
-      document.getElementById('kmInicial').value = esc.kmInicial != null ? esc.kmInicial : '';
-      document.getElementById('kmFinal').value = esc.kmFinal != null ? esc.kmFinal : '';
+      document.getElementById('kmInicial').value = esc.kmInicial != null ? formatarTextoKm(esc.kmInicial) : '';
+      document.getElementById('kmFinal').value = esc.kmFinal != null ? formatarTextoKm(esc.kmFinal) : '';
       document.getElementById('localManha').value = esc.localManha || '';
       document.getElementById('localTarde').value = esc.localTarde || '';
       document.getElementById('localNoite').value = esc.localNoite || '';
@@ -3964,8 +3991,8 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       definirEstadoRecebivel('', 'AuxTransporte', esc.auxTransporteRecebivel === true, esc.auxTransporteRecebivel !== undefined && esc.auxTransporteRecebivel !== null);
       definirEstadoHomeOffice('', esc.homeOffice === true, true, esc.homeOfficeCondicao, esc.homeOfficeMotivo, esc.haveraAtividade);
       if (esc.homeOffice !== true) {
-        document.getElementById('kmInicial').value = esc.kmInicial != null ? esc.kmInicial : '';
-        document.getElementById('kmFinal').value = esc.kmFinal != null ? esc.kmFinal : '';
+        document.getElementById('kmInicial').value = esc.kmInicial != null ? formatarTextoKm(esc.kmInicial) : '';
+        document.getElementById('kmFinal').value = esc.kmFinal != null ? formatarTextoKm(esc.kmFinal) : '';
       }
 
       document.querySelectorAll('input[name="funcaoManha"]').forEach(cb => { cb.checked = esc.funcaoManha?.includes(cb.value); });
@@ -4470,24 +4497,60 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
     }
 
     // Remove a crase dos períodos exibidos ("26/03/2026 À 25/04/2026" -> "26/03/2026 A 25/04/2026"),
-    // inclusive nos ciclos antigos que guardaram o texto com crase
+    // inspecionando apenas os nós adicionados para não percorrer o DOM inteiro a cada atualização
     function semCrasePeriodosNaTela(raiz) {
+      const alvo = raiz || document.body;
+      if (!alvo) return;
       const re = /(\d{2}\/\d{2}(?:\/\d{2,4})?)(\s*)À(\s*)(\d{2}\/\d{2})/g;
-      const w = document.createTreeWalker(raiz || document.body, NodeFilter.SHOW_TEXT);
+      if (alvo.nodeType === 3) {
+        if (alvo.nodeValue && alvo.nodeValue.indexOf('À') >= 0) {
+          const t = alvo.nodeValue.replace(re, '$1$2A$3$4');
+          if (t !== alvo.nodeValue) alvo.nodeValue = t;
+        }
+        return;
+      }
+      if (alvo.nodeType !== 1) return;
+      const w = document.createTreeWalker(alvo, NodeFilter.SHOW_TEXT);
       let n;
-      while ((n = w.nextNode())) { if (n.nodeValue.indexOf('À') >= 0) { const t = n.nodeValue.replace(re, '$1$2A$3$4'); if (t !== n.nodeValue) n.nodeValue = t; } }
+      while ((n = w.nextNode())) {
+        if (n.nodeValue.indexOf('À') >= 0) {
+          const t = n.nodeValue.replace(re, '$1$2A$3$4');
+          if (t !== n.nodeValue) n.nodeValue = t;
+        }
+      }
     }
     (function () {
-      let ag = false;
-      const varrer = () => { ag = false; semCrasePeriodosNaTela(document.body); };
-      const ini = () => { varrer(); new MutationObserver(() => { if (!ag) { ag = true; setTimeout(varrer, 50); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+      const ini = () => {
+        semCrasePeriodosNaTela(document.body);
+        new MutationObserver((muts) => {
+          muts.forEach(m => m.addedNodes && m.addedNodes.forEach(no => semCrasePeriodosNaTela(no)));
+        }).observe(document.body, { childList: true, subtree: true });
+      };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ini); else ini();
     })();
 
-    function renderizarCiclosFechados() {
+    let _cacheCiclosFechadosEscalas = [];
+
+    function montarCorpoCicloFechadoHTML(ciclo) {
+      const idCiclo = ciclo.id;
+      const escalasArr = ciclo.escalasData || [];
+      const pctCiclo = aliquotaIRDoCiclo(ciclo).pct;
+      const cardsHTML = escalasArr.length
+        ? comAliquota(pctCiclo, () => escalasArr.map((esc, idx) => montarCardEscalaHTML(esc, idx, 'fechado', idCiclo)).join(''))
+        : '<div class="p-6 text-center text-slate-500 italic">NENHUMA ESCALA NESTE CICLO.</div>';
+      return `<div class="cards-ciclo-fechado w-max mx-auto space-y-6">${cardsHTML}</div>`;
+    }
+
+    function renderizarCiclosFechados(forcar) {
       const container = document.getElementById('containerCiclosFechados');
       if (!container) return;
-      const ciclos = JSON.parse(localStorage.getItem(STORAGE_KEY_CICLOS_FECHADOS) || '[]');
+      const bruto = localStorage.getItem(STORAGE_KEY_CICLOS_FECHADOS) || '[]';
+      const assinatura = bruto.length + ':' + bruto.slice(0, 120) + ':' + bruto.slice(-120);
+      if (!forcar && container.dataset.assinatura === assinatura && container.children.length) return;
+      container.dataset.assinatura = assinatura;
+
+      const ciclos = JSON.parse(bruto);
+      _cacheCiclosFechadosEscalas = ciclos;
 
       if (!ciclos.length) {
         container.innerHTML = `
@@ -4497,21 +4560,16 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         return;
       }
 
-      // PASSO 1: Salva quais IDs de ciclos fechados estavam abertos antes da atualização
+      // Salva quais IDs de ciclos fechados estavam abertos antes da atualização
       const abertosAtuais = Array.from(container.querySelectorAll('[id^="corpoEsc-"]'))
         .filter(el => !el.classList.contains('hidden'))
         .map(el => el.id.replace('corpoEsc-', ''));
 
       container.innerHTML = ciclos.slice().reverse().map((ciclo, ordem) => {
         const idCiclo = ciclo.id;
-        const escalasArr = ciclo.escalasData || [];
-        const pctCiclo = aliquotaIRDoCiclo(ciclo).pct;
-        const cardsHTML = escalasArr.length
-          ? comAliquota(pctCiclo, () => escalasArr.map((esc, idx) => montarCardEscalaHTML(esc, idx, 'fechado', idCiclo)).join(''))
-          : '<div class="p-6 text-center text-slate-500 italic">NENHUMA ESCALA NESTE CICLO.</div>';
-
-        // Verifica se este ciclo estava aberto
         const estaAberto = abertosAtuais.includes(idCiclo);
+        // Renderização sob demanda: só monta os cards pesados se o ciclo já estiver aberto
+        const corpoInterno = estaAberto ? montarCorpoCicloFechadoHTML(ciclo) : '';
 
         return `
           <article class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
@@ -4535,9 +4593,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
                 </div>
               </div>
             </div>
-            <div id="corpoEsc-${idCiclo}" class="${estaAberto ? '' : 'hidden'} p-5 bg-slate-950/60 overflow-x-hidden">
-              <div class="cards-ciclo-fechado w-max mx-auto space-y-6">${cardsHTML}</div>
-            </div>
+            <div id="corpoEsc-${idCiclo}" data-rendered="${estaAberto ? '1' : '0'}" class="${estaAberto ? '' : 'hidden'} p-5 bg-slate-950/60 overflow-x-hidden">${corpoInterno}</div>
           </article>
         `;
       }).join('');
@@ -4566,6 +4622,13 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       const chevron = document.getElementById('chevronEsc-' + id);
       if (!corpo) return;
       const vaiExibir = corpo.classList.contains('hidden');
+      if (vaiExibir && corpo.dataset.rendered !== '1') {
+        const ciclo = _cacheCiclosFechadosEscalas.find(c => c.id === id);
+        if (ciclo) {
+          corpo.innerHTML = montarCorpoCicloFechadoHTML(ciclo);
+          corpo.dataset.rendered = '1';
+        }
+      }
       corpo.classList.toggle('hidden');
       if (vaiExibir) ajustarCardsCicloFechado(corpo);
       if (chevron) chevron.classList.toggle('rotate-90', vaiExibir);
@@ -4841,8 +4904,8 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       }
       document.getElementById('modalHorarioSaida').value = esc.horarioSaida || '';
       document.getElementById('modalHorarioChegada').value = esc.horarioChegada || '';
-      document.getElementById('modalKmInicial').value = esc.kmInicial != null ? esc.kmInicial : '';
-      document.getElementById('modalKmFinal').value = esc.kmFinal != null ? esc.kmFinal : '';
+      document.getElementById('modalKmInicial').value = esc.kmInicial != null ? formatarTextoKm(esc.kmInicial) : '';
+      document.getElementById('modalKmFinal').value = esc.kmFinal != null ? formatarTextoKm(esc.kmFinal) : '';
 
       document.getElementById('modalLocalManha').value = esc.localManha || '';
       document.getElementById('modalLocalTarde').value = esc.localTarde || '';
@@ -4876,8 +4939,8 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       definirEstadoRecebivel('modal', 'AuxTransporte', esc.auxTransporteRecebivel === true, esc.auxTransporteRecebivel !== undefined && esc.auxTransporteRecebivel !== null);
       definirEstadoHomeOffice('modal', esc.homeOffice === true, true, esc.homeOfficeCondicao, esc.homeOfficeMotivo, esc.haveraAtividade);
       if (esc.homeOffice !== true) {
-        document.getElementById('modalKmInicial').value = esc.kmInicial != null ? esc.kmInicial : '';
-        document.getElementById('modalKmFinal').value = esc.kmFinal != null ? esc.kmFinal : '';
+        document.getElementById('modalKmInicial').value = esc.kmInicial != null ? formatarTextoKm(esc.kmInicial) : '';
+        document.getElementById('modalKmFinal').value = esc.kmFinal != null ? formatarTextoKm(esc.kmFinal) : '';
       }
       atualizarLogisticaModal();
       atualizarVisibilidadeItensRecebiveis('modal', obterValoresExtrasEscala(esc.data, [
@@ -4987,7 +5050,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       delete c.aguardandoFechamento;
       localStorage.setItem(STORAGE_KEY_CICLOS_FECHADOS, JSON.stringify(fresh));
       sincronizarLancamentoJetonValores(c);
-      renderizarCiclosFechados();
+      renderizarCiclosFechados(true);
       await mostrarAlertaEstilizado('CICLO FECHADO NOVAMENTE: O CICLO CORRESPONDENTE FOI SUBSTITUÍDO EM ESCALAS E NA PÁGINA CICLOS.', 'FECHAMENTO DE CICLO');
     };
 
@@ -5188,7 +5251,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       sincronizarLancamentoJetonValores(ciclo);
 
       fecharModalEdicaoCicloFechado();
-      renderizarCiclosFechados();
+      renderizarCiclosFechados(true);
       await mostrarAlertaEstilizado(ehFechamento ? 'ESCALA ATUALIZADA PARA O DIA 25 (FECHAMENTO). O CICLO ESTÁ PRONTO PARA FECHAMENTO: CLIQUE EM "FECHAR CICLO" NO CARD DO CICLO PARA SUBSTITUÍ-LO EM ESCALAS E NA PÁGINA CICLOS.' : 'ESCALA DO CICLO FECHADO ATUALIZADA COM SUCESSO! O CICLO FOI SINCRONIZADO NA PÁGINA CICLOS.', ehFechamento ? 'FECHAMENTO DE CICLO' : 'SUCESSO');
     };
 
@@ -5231,10 +5294,11 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
         preencherKmInicialAutomatico(false);
         renderizarCiclosFechados();
       };
-      if (window.JetSyncReady && typeof window.JetSyncReady.finally === 'function') {
-        window.JetSyncReady.finally(iniciar);
-      } else {
-        iniciar();
+      iniciar();
+      if (window.JetSyncReady && typeof window.JetSyncReady.then === 'function') {
+        window.JetSyncReady.then(function (houveMudanca) {
+          if (houveMudanca) iniciar();
+        });
       }
     });
 

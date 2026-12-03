@@ -750,11 +750,11 @@
     // Inicialização
     window.addEventListener('DOMContentLoaded', function () {
       inicializarMenuRodape();
-      var prosseguir = function () { carregarDadosLocal(); };
-      if (window.JetSyncReady && typeof window.JetSyncReady.finally === 'function') {
-        window.JetSyncReady.finally(prosseguir);
-      } else {
-        prosseguir();
+      carregarDadosLocal();
+      if (window.JetSyncReady && typeof window.JetSyncReady.then === 'function') {
+        window.JetSyncReady.then(function (houveMudanca) {
+          if (houveMudanca) carregarDadosLocal();
+        });
       }
     });
 

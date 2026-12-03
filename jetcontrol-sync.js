@@ -1,5 +1,6 @@
 /* ============================================================================
    JETCONTROL 2026®™ — SINCRONIZAÇÃO EM NUVEM (Firebase Firestore)
+   Otimizado: carregamento local-first via JetSyncReady (boolean)
    ============================================================================ */
 (function () {
   'use strict';
@@ -512,7 +513,8 @@
     ? Promise.resolve(false)
     : (window.JetAuthPronto || Promise.resolve())
         .then(function () { return reenviarFila(); }, function () {})
-        .then(sincronizarUmaVez);
+        .then(sincronizarUmaVez)
+        .then(function (mudou) { return !!mudou; }, function () { return false; });
 
   window.JetSyncStatus = function () {
     return configurado

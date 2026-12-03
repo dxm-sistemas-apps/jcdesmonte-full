@@ -317,6 +317,14 @@
       return (Number(v) || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'}).replace(/\u00a0/g, ' ');
     }
     // ===== Alíquota de IR por ciclo (valor lançado em Jeton Valores; padrão 22% enquanto não lançado) =====
+    let _cacheBancoJV = { raw: null, obj: {} };
+    function obterBancoJetonValoresCache() {
+      const raw = localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}';
+      if (raw !== _cacheBancoJV.raw) {
+        try { _cacheBancoJV = { raw, obj: JSON.parse(raw) || {} }; } catch (_) { _cacheBancoJV = { raw, obj: {} }; }
+      }
+      return _cacheBancoJV.obj;
+    }
     function aliquotaIRDoCiclo(c) {
       const padrao = {pct: 22, informada: false};
       try {
@@ -324,7 +332,7 @@
         const pA = String(c.dataAbertura).split('-'), pF = String(c.dataFechamento).split('-');
         if (pA.length !== 3 || pF.length !== 3) return padrao;
         const label = `${pA[2]}/${pA[1]} A ${pF[2]}/${pF[1]}`;
-        const banco = JSON.parse(localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}') || {};
+        const banco = obterBancoJetonValoresCache();
         const partes = String(c.recebimentoEm || '').split('/');
         const mes = (partes[0] || '').trim().toUpperCase(), ano = (partes[1] || '').trim();
         const achados = [];
@@ -474,7 +482,7 @@
         const pA = String(c.dataAbertura).split('-'), pF = String(c.dataFechamento).split('-');
         if (pA.length !== 3 || pF.length !== 3) return null;
         const label = `${pA[2]}/${pA[1]} A ${pF[2]}/${pF[1]}`;
-        const banco = JSON.parse(localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}') || {};
+        const banco = obterBancoJetonValoresCache();
         const partes = String(c.recebimentoEm || '').split('/');
         const mes = (partes[0] || '').trim().toUpperCase(), ano = (partes[1] || '').trim();
         const achados = [];
@@ -836,17 +844,35 @@
     }
 
     // Remove a crase dos períodos exibidos ("26/03/2026 À 25/04/2026" -> "26/03/2026 A 25/04/2026"),
-    // inclusive nos ciclos antigos que guardaram o texto com crase
+    // inspecionando apenas os nós adicionados para não percorrer o DOM inteiro a cada atualização
     function semCrasePeriodosNaTela(raiz) {
+      const alvo = raiz || document.body;
+      if (!alvo) return;
       const re = /(\d{2}\/\d{2}(?:\/\d{2,4})?)(\s*)À(\s*)(\d{2}\/\d{2})/g;
-      const w = document.createTreeWalker(raiz || document.body, NodeFilter.SHOW_TEXT);
+      if (alvo.nodeType === 3) {
+        if (alvo.nodeValue && alvo.nodeValue.indexOf('À') >= 0) {
+          const t = alvo.nodeValue.replace(re, '$1$2A$3$4');
+          if (t !== alvo.nodeValue) alvo.nodeValue = t;
+        }
+        return;
+      }
+      if (alvo.nodeType !== 1) return;
+      const w = document.createTreeWalker(alvo, NodeFilter.SHOW_TEXT);
       let n;
-      while ((n = w.nextNode())) { if (n.nodeValue.indexOf('À') >= 0) { const t = n.nodeValue.replace(re, '$1$2A$3$4'); if (t !== n.nodeValue) n.nodeValue = t; } }
+      while ((n = w.nextNode())) {
+        if (n.nodeValue.indexOf('À') >= 0) {
+          const t = n.nodeValue.replace(re, '$1$2A$3$4');
+          if (t !== n.nodeValue) n.nodeValue = t;
+        }
+      }
     }
     (function () {
-      let ag = false;
-      const varrer = () => { ag = false; semCrasePeriodosNaTela(document.body); };
-      const ini = () => { varrer(); new MutationObserver(() => { if (!ag) { ag = true; setTimeout(varrer, 50); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+      const ini = () => {
+        semCrasePeriodosNaTela(document.body);
+        new MutationObserver((muts) => {
+          muts.forEach(m => m.addedNodes && m.addedNodes.forEach(no => semCrasePeriodosNaTela(no)));
+        }).observe(document.body, { childList: true, subtree: true });
+      };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ini); else ini();
     })();
 
@@ -1029,17 +1055,49 @@ function centralizarCelulasOrganograma(html) {
       if (mudou) localStorage.setItem(STORAGE_KEY_CICLOS, JSON.stringify(ciclos));
     }
 
+    let _mapaCiclosRenderizados = {};
+
+    function montarCorpoCicloHTML(ciclo) {
+      const {diarias: htmlDiarias, auxilios: htmlAuxilios} = organogramasDoCiclo(ciclo);
+      return `
+          <div class="p-5">
+            ${gerarCardDescricaoPeriodo(ciclo)}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-900 text-xs uppercase text-slate-400">
+                <tr>
+                  <th class="px-4 py-3 w-64">CONTAINER</th>
+                  <th class="px-4 py-3">DADOS DO CICLO</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                <tr><td class="px-4 py-4 align-top font-black text-amber-400 uppercase">1. Organograma das Diárias</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(removerQuadroInformativoLocais(htmlDiarias)))}</td></tr>
+                <tr><td class="px-4 py-4 align-top font-black text-emerald-400 uppercase">2. Organograma dos Auxílios</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(removerQuadroInformativoLocais(htmlAuxilios)))}</td></tr>
+                <tr><td class="px-4 py-4 align-top font-black text-cyan-400 uppercase">3. RECEITAS E DESPESAS DO CICLO</td><td class="p-4 align-top">${recolorirValoresZerados(desabilitarCamposEditaveis(normalizarHTML(ciclo.receitas)))}</td></tr>
+                <tr><td class="px-4 py-4 align-top font-black text-indigo-400 uppercase">4. Estatísticas do Ciclo</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(ciclo.estatisticas))}</td></tr>
+                <tr><td class="px-4 py-4 align-top font-black text-slate-200 uppercase">5. Escalas Cadastradas</td><td class="p-4 align-top">${recolorirValoresZerados(sanitizarSnapshotEscalas(normalizarHTML(ciclo.escalas), ciclo.escalasData, aliquotaIRDoCiclo(ciclo).pct))}</td></tr>
+              </tbody>
+            </table>
+          </div>`;
+    }
+
     function renderizarCiclos(forcar) {
       const container = document.getElementById('listaCiclos');
 
-      // Completa organogramas que foram salvos vazios (ciclo fechado sem abrir a página de Cotas Extras)
+      const brutoAntes = localStorage.getItem(STORAGE_KEY_CICLOS) || '[]';
+      const jvAntes = localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '';
+      const valAntes = localStorage.getItem('jetcontrol_valores_custom') || '';
+      const assinaturaAntes = brutoAntes.length + ':' + hashTexto(brutoAntes) + '|' + hashTexto(jvAntes) + '|' + hashTexto(valAntes);
+      // A sincronização avisa a cada poucos segundos; só processa/redesenha se os dados realmente mudaram.
+      if (!forcar && container.dataset.assinatura === assinaturaAntes && container.children.length) return;
+
+      // Completa organogramas que foram salvos vazios e atualiza alíquotas apenas quando houve alteração
       repararOrganogramasCiclos();
       repararAliquotaCiclos();
 
       const bruto = localStorage.getItem(STORAGE_KEY_CICLOS) || '[]';
-      const assinatura = bruto.length + ':' + hashTexto(bruto);
-      // A sincronização avisa a cada poucos segundos; só redesenha se os dados realmente mudaram.
-      if (!forcar && container.dataset.assinatura === assinatura && container.children.length) return;
+      const assinatura = bruto.length + ':' + hashTexto(bruto) + '|' + hashTexto(jvAntes) + '|' + hashTexto(valAntes);
       container.dataset.assinatura = assinatura;
 
       // Guarda a posição exata (página e rolagens horizontais internas) para restaurar depois de redesenhar
@@ -1047,6 +1105,7 @@ function centralizarCelulasOrganograma(html) {
       const rolagensInternas = Array.from(container.querySelectorAll('.overflow-x-auto')).map(el => el.scrollLeft);
 
       const ciclos = JSON.parse(bruto);
+      _mapaCiclosRenderizados = {};
 
       if (!ciclos.length) {
         container.innerHTML = '<div class="p-10 text-center text-slate-500 italic uppercase">Nenhum ciclo fechado registrado.</div>';
@@ -1061,10 +1120,10 @@ function centralizarCelulasOrganograma(html) {
       container.innerHTML = ciclos.slice().reverse().map((ciclo, ordem) => {
         const numeroCiclo = ciclo.numero || (ciclos.length - ordem);
         const idCiclo = ciclo.id || `ciclo-${ordem}`;
+        _mapaCiclosRenderizados[idCiclo] = ciclo;
         const estaAberto = abertosAtuais.includes(idCiclo);
-
-        // Garante o carregamento dos organogramas salvos ou recupera via dados de cotas se necessário
-        const {diarias: htmlDiarias, auxilios: htmlAuxilios} = organogramasDoCiclo(ciclo);
+        // Renderização sob demanda: só constrói as tabelas pesadas quando o ciclo é expandido
+        const corpoInterno = estaAberto ? montarCorpoCicloHTML(ciclo) : '';
 
         return `
       <article class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
@@ -1096,28 +1155,7 @@ function centralizarCelulasOrganograma(html) {
           </div>
         </div>
 
-        <div id="corpo-${idCiclo}" class="${estaAberto ? '' : 'hidden'}">
-          <div class="p-5">
-            ${gerarCardDescricaoPeriodo(ciclo)}
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-900 text-xs uppercase text-slate-400">
-                <tr>
-                  <th class="px-4 py-3 w-64">CONTAINER</th>
-                  <th class="px-4 py-3">DADOS DO CICLO</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800">
-                <tr><td class="px-4 py-4 align-top font-black text-amber-400 uppercase">1. Organograma das Diárias</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(removerQuadroInformativoLocais(htmlDiarias)))}</td></tr>
-                <tr><td class="px-4 py-4 align-top font-black text-emerald-400 uppercase">2. Organograma dos Auxílios</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(removerQuadroInformativoLocais(htmlAuxilios)))}</td></tr>
-                <tr><td class="px-4 py-4 align-top font-black text-cyan-400 uppercase">3. RECEITAS E DESPESAS DO CICLO</td><td class="p-4 align-top">${recolorirValoresZerados(desabilitarCamposEditaveis(normalizarHTML(ciclo.receitas)))}</td></tr>
-                <tr><td class="px-4 py-4 align-top font-black text-indigo-400 uppercase">4. Estatísticas do Ciclo</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(ciclo.estatisticas))}</td></tr>
-                <tr><td class="px-4 py-4 align-top font-black text-slate-200 uppercase">5. Escalas Cadastradas</td><td class="p-4 align-top">${recolorirValoresZerados(sanitizarSnapshotEscalas(normalizarHTML(ciclo.escalas), ciclo.escalasData, aliquotaIRDoCiclo(ciclo).pct))}</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <div id="corpo-${idCiclo}" data-rendered="${estaAberto ? '1' : '0'}" class="${estaAberto ? '' : 'hidden'}">${corpoInterno}</div>
       </article>
     `;
       }).join('');
@@ -1132,6 +1170,13 @@ function centralizarCelulasOrganograma(html) {
       const chevron = document.getElementById('chevron-' + id);
       if (!corpo) return;
       const vaiExibir = corpo.classList.contains('hidden');
+      if (vaiExibir && corpo.dataset.rendered !== '1') {
+        const ciclo = _mapaCiclosRenderizados[id];
+        if (ciclo) {
+          corpo.innerHTML = montarCorpoCicloHTML(ciclo);
+          corpo.dataset.rendered = '1';
+        }
+      }
       corpo.classList.toggle('hidden');
       if (chevron) chevron.classList.toggle('rotate-90', vaiExibir);
     }
@@ -2260,11 +2305,11 @@ function centralizarCelulasOrganograma(html) {
 
     window.addEventListener('DOMContentLoaded', function () {
       inicializarMenuRodape();
-      var prosseguir = function () {renderizarCiclos();};
-      if (window.JetSyncReady && typeof window.JetSyncReady.finally === 'function') {
-        window.JetSyncReady.finally(prosseguir);
-      } else {
-        prosseguir();
+      renderizarCiclos();
+      if (window.JetSyncReady && typeof window.JetSyncReady.then === 'function') {
+        window.JetSyncReady.then(function (houveMudanca) {
+          if (houveMudanca) renderizarCiclos();
+        });
       }
     });
 

@@ -1127,10 +1127,22 @@
       return `${formatMoeda(valorDiferencaAuxilios)} Auxílios <br> ${formatMoeda(valorDiferencaDiarias)} Diárias`;
     }
 
+    const _cacheDomHtml = new Map();
+    function obterDomHtmlCache(htmlString) {
+      if (!htmlString) return null;
+      let el = _cacheDomHtml.get(htmlString);
+      if (!el) {
+        if (_cacheDomHtml.size > 80) _cacheDomHtml.clear();
+        el = document.createElement('div');
+        el.innerHTML = htmlString;
+        _cacheDomHtml.set(htmlString, el);
+      }
+      return el;
+    }
+
     function extrairTextoHtml(htmlString, selector) {
-      if (!htmlString) return 'R$ 0,00';
-      const temp = document.createElement('div');
-      temp.innerHTML = htmlString;
+      const temp = obterDomHtmlCache(htmlString);
+      if (!temp) return 'R$ 0,00';
       const el = temp.querySelector(selector);
       return el ? el.textContent.trim() : 'R$ 0,00';
     }
@@ -1367,13 +1379,22 @@
       });
     }
 
+    let _cacheBancoJVDash = { raw: null, obj: {} };
+    function obterBancoJetonValoresDash() {
+      const raw = localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}';
+      if (raw !== _cacheBancoJVDash.raw) {
+        try { _cacheBancoJVDash = { raw, obj: JSON.parse(raw) || {} }; } catch (_) { _cacheBancoJVDash = { raw, obj: {} }; }
+      }
+      return _cacheBancoJVDash.obj;
+    }
+
     function dadosJetonValoresDoCiclo(c) {
       try {
         if (!c || !c.dataAbertura || !c.dataFechamento) return null;
         const pA = String(c.dataAbertura).split('-'), pF = String(c.dataFechamento).split('-');
         if (pA.length !== 3 || pF.length !== 3) return null;
         const label = `${pA[2]}/${pA[1]} A ${pF[2]}/${pF[1]}`;
-        const banco = JSON.parse(localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}') || {};
+        const banco = obterBancoJetonValoresDash();
         const partes = String(c.recebimentoEm || '').split('/');
         const mes = (partes[0] || '').trim().toUpperCase(), ano = (partes[1] || '').trim();
         const achados = [];
@@ -1420,7 +1441,7 @@
         const pA = String(c.dataAbertura).split('-'), pF = String(c.dataFechamento).split('-');
         if (pA.length !== 3 || pF.length !== 3) return padrao;
         const label = `${pA[2]}/${pA[1]} A ${pF[2]}/${pF[1]}`;
-        const banco = JSON.parse(localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}') || {};
+        const banco = obterBancoJetonValoresDash();
         const partes = String(c.recebimentoEm || '').split('/');
         const mes = (partes[0] || '').trim().toUpperCase(), ano = (partes[1] || '').trim();
         const achados = [];
@@ -1557,9 +1578,8 @@
     }
 
     function somarColunaTabelaOrganograma(html, colIndex) {
-      if (!html) return 0;
-      const temp = document.createElement('div');
-      temp.innerHTML = html;
+      const temp = obterDomHtmlCache(html);
+      if (!temp) return 0;
       let soma = 0;
       temp.querySelectorAll('tbody tr').forEach(tr => {
         const celulas = tr.querySelectorAll('td');
@@ -1570,9 +1590,8 @@
     }
 
     function somarTrasladoOrganograma(html) {
-      if (!html) return 0;
-      const temp = document.createElement('div');
-      temp.innerHTML = html;
+      const temp = obterDomHtmlCache(html);
+      if (!temp) return 0;
       let soma = 0;
       temp.querySelectorAll('tbody tr').forEach(tr => {
         const c = tr.querySelectorAll('td');
@@ -4429,7 +4448,11 @@
         const tipo = TIPOS_GRAFICO.some(([t]) => t === salvos[id]) ? salvos[id] : TIPO_GRAFICO_PADRAO;
         const sw = header && header.querySelector('.chart-type-switch');
         if (sw) sw.querySelectorAll('button').forEach(b => b.classList.toggle('ativo', b.dataset.tipo === tipo));
-        converterGrafico(id, tipo); // barras por padrão em todos os cards
+        if (tipo !== ch.config.type) {
+          converterGrafico(id, tipo);
+        } else if (typeof alinharTodosInfos === 'function') {
+          alinharTodosInfos();
+        }
       });
     }
 
@@ -4467,10 +4490,16 @@
         assinaturaRenderizada = assinaturaDados();
         carregarEProcessarDados();
       };
-      if (window.JetSyncReady && typeof window.JetSyncReady.finally === 'function') {
-        window.JetSyncReady.finally(iniciar);
-      } else {
-        iniciar();
+      iniciar();
+      if (window.JetSyncReady && typeof window.JetSyncReady.then === 'function') {
+        window.JetSyncReady.then(function (houveMudanca) {
+          if (houveMudanca) atualizarSeDadosMudaram();
+        });
+      }
+      if (window.JetSyncOnChange) {
+        window.JetSyncOnChange(function () {
+          atualizarSeDadosMudaram();
+        });
       }
     });
   </script>

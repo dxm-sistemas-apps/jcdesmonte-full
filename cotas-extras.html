@@ -471,9 +471,16 @@
       };
     }
 
-    function renderizarOrganogramas() {
-      const escalasSalvas = JSON.parse(localStorage.getItem(STORAGE_KEY_ESCALAS) || '[]') || [];
-      const valoresSalvos = JSON.parse(localStorage.getItem(STORAGE_KEY_VALORES) || '{}') || {};
+    let _assinaturaCotasRenderizada = null;
+    function renderizarOrganogramas(forcar) {
+      const rawEscalas = localStorage.getItem(STORAGE_KEY_ESCALAS) || '[]';
+      const rawValores = localStorage.getItem(STORAGE_KEY_VALORES) || '{}';
+      const assinaturaAtual = rawEscalas + '|' + rawValores;
+      if (!forcar && _assinaturaCotasRenderizada === assinaturaAtual) return;
+      _assinaturaCotasRenderizada = assinaturaAtual;
+
+      const escalasSalvas = JSON.parse(rawEscalas) || [];
+      const valoresSalvos = JSON.parse(rawValores) || {};
 
       const tbodyDiarias = document.getElementById('tabelaDiariasBody');
       const tbodyAuxilios = document.getElementById('tabelaAuxiliosBody');
@@ -614,11 +621,11 @@
 
     window.addEventListener('DOMContentLoaded', function () {
       inicializarMenuRodape();
-      var prosseguir = function () { renderizarOrganogramas(); };
-      if (window.JetSyncReady && typeof window.JetSyncReady.finally === 'function') {
-        window.JetSyncReady.finally(prosseguir);
-      } else {
-        prosseguir();
+      renderizarOrganogramas(true);
+      if (window.JetSyncReady && typeof window.JetSyncReady.then === 'function') {
+        window.JetSyncReady.then(function (houveMudanca) {
+          if (houveMudanca) renderizarOrganogramas(true);
+        });
       }
     });
 
@@ -637,7 +644,7 @@
     window.addEventListener('focus', agendarAtualizacao);
 
     if (window.JetSyncOnChange) {
-      window.JetSyncOnChange(function () { renderizarOrganogramas(); });
+      window.JetSyncOnChange(function () { renderizarOrganogramas(true); });
     }
   </script>
 <script>

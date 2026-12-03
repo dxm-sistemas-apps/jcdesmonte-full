@@ -349,6 +349,51 @@
     function formatarAliquotaIR(n) { const v = parseFloat(Number(n).toFixed(4)); let s = String(v); const i = s.indexOf('.'); if (i >= 0 && s.length - i - 1 < 2) s = v.toFixed(2); return s.replace('.', ','); } // 21,1 => 21,10
     function rotuloAliquotaIR(info) {return formatarAliquotaIR(info.pct) + '%' + (info.informada ? '' : ' (PADRÃO)');}
 
+    function numeroKmCiclo(v) {
+      if (v === '' || v === null || v === undefined) return null;
+      if (typeof v === 'number') return isFinite(v) ? v : null;
+      const s = String(v).trim();
+      if (!s) return null;
+      if (s.includes(',')) { const n = parseFloat(s.replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : null; }
+      if (/^\d{1,3}(\.\d{3})+$/.test(s)) { const n = parseFloat(s.replace(/\./g, '')); return isFinite(n) ? n : null; }
+      const n = parseFloat(s.replace(',', '.'));
+      return isFinite(n) ? n : null;
+    }
+    function kmRodadosEscalaCiclo(e) {
+      if (!e || e.homeOffice === true) return 0;
+      if (e.kmRodados != null && e.kmRodados !== '') return parseFloat(e.kmRodados) || 0;
+      const i = numeroKmCiclo(e.kmInicial), f = numeroKmCiclo(e.kmFinal);
+      return (i !== null && f !== null && f >= i) ? (f - i) : 0;
+    }
+    function escalaTemMotoristaCiclo(e) {
+      if (!e || e.homeOffice === true) return false;
+      const tem = (arr) => Array.isArray(arr) && arr.some(f => String(f || '').trim().toUpperCase() === 'MOTORISTA');
+      if (tem(e.funcaoManha) || tem(e.funcaoTarde) || tem(e.funcaoNoite)) return true;
+      return ['Manha', 'Tarde', 'Noite'].some(P =>
+        Array.isArray(e['atividadesExtras' + P]) && e['atividadesExtras' + P].some(a => a && tem(a.funcao))
+      );
+    }
+    function totalKmsDoCiclo(c) {
+      if (Array.isArray(c.escalasData) && c.escalasData.length) {
+        return c.escalasData.reduce((s, e) => s + kmRodadosEscalaCiclo(e), 0);
+      }
+      if (c.escalas) {
+        const t = document.createElement('div');
+        t.innerHTML = c.escalas;
+        let soma = 0;
+        t.querySelectorAll('div > strong').forEach(st => {
+          if (/^LOG[ÍI]STICA\/DESLOCAMENTO:$/i.test(st.textContent.trim())) {
+            const sp = st.nextElementSibling;
+            const txt = sp ? sp.textContent : st.parentElement.textContent;
+            const m = String(txt).match(/([\d.,]+)/);
+            if (m) soma += (parseFloat(m[1].replace(/\./g, '').replace(',', '.')) || 0);
+          }
+        });
+        return soma;
+      }
+      return 0;
+    }
+
     // Reaplica a alíquota atual do ciclo ao resumo de receitas guardado (só troca o desconto de IR e o que depende dele)
     function repararAliquotaCiclos() {
       let ciclos;
@@ -357,11 +402,11 @@
       ciclos.forEach(c => {
         if (!c || !c.receitas) return;
         const pct = aliquotaIRDoCiclo(c).pct;
-        if (c.aliqFmt !== 2) { // ajusta o cartão "Alíquota de IR" já guardado: vermelho e 2 casas (21,10%)
+        if (c.aliqFmt !== 3) { // ajusta o cartão "Alíquota de IR" já guardado: vermelho e 2 casas (21,10%)
           const t0 = document.createElement('div'); t0.innerHTML = c.receitas;
           const a0 = t0.querySelector('#recAliqIR');
           if (a0) { a0.textContent = formatarAliquotaIR(c.aliquotaIR != null ? c.aliquotaIR : pct) + '%'; a0.classList.remove('text-white'); a0.classList.add('text-red-400'); c.receitas = t0.innerHTML; }
-          c.aliqFmt = 2; mudou = true;
+          c.aliqFmt = 3; mudou = true;
         }
         const temp = document.createElement('div');
         temp.innerHTML = c.receitas;
@@ -384,11 +429,35 @@
           : (Array.isArray(c.escalasData) ? c.escalasData.reduce((s, e) => s + (parseFloat(e && e.valorHospedagem) || 0), 0) : 0);
         const descNovo = jeton * (pct / 100);
         const realNovo = (jeton - descNovo) + diariasRec + auxiliosRec - hospedagem;
-        if (c.aliquotaIR === pct && Math.abs(descAntigo - descNovo) < 0.01 && Math.abs(realAntigo - realNovo) < 0.01) return;
+
+        let inseriuKm = false;
+        const elMedioHora = el('recValorMedioHora');
+        if (!el('recValorMedioKm') && elMedioHora && elMedioHora.parentElement) {
+          const cardHora = elMedioHora.parentElement;
+          const novoKm = cardHora.cloneNode(true);
+          const spansKm = novoKm.querySelectorAll('span');
+          if (spansKm[0]) spansKm[0].textContent = 'Valor Médio por Km Rodado';
+          if (spansKm[1]) {
+            spansKm[1].id = 'recValorMedioKm';
+            const totKmC = totalKmsDoCiclo(c);
+            const valKmC = totKmC > 0 ? realNovo / totKmC : 0;
+            spansKm[1].textContent = `${formatarMoedaBR(valKmC)} /KM`;
+            spansKm[1].className = `text-xl font-black ${Math.abs(valKmC) < 0.005 ? 'text-slate-300' : (valKmC < -0.004 ? 'text-red-400' : 'text-emerald-400')}`;
+          }
+          cardHora.after(novoKm);
+          inseriuKm = true;
+        }
+
+        if (!inseriuKm && c.aliquotaIR === pct && Math.abs(descAntigo - descNovo) < 0.01 && Math.abs(realAntigo - realNovo) < 0.01) return;
+        if (inseriuKm && c.aliquotaIR === pct && Math.abs(descAntigo - descNovo) < 0.01 && Math.abs(realAntigo - realNovo) < 0.01) {
+          c.receitas = temp.innerHTML;
+          mudou = true;
+          return;
+        }
         const fator = realAntigo > 0 ? realNovo / realAntigo : 1;
         elDesc.textContent = formatarMoedaBR(descNovo);
         elReal.textContent = formatarMoedaBR(realNovo);
-        [['recValorMedioEscala', ''], ['recValorMedioAtividade', ''], ['recValorMedioHora', ' /H']].forEach(([id, suf]) => {
+        [['recValorMedioEscala', ''], ['recValorMedioAtividade', ''], ['recValorMedioHora', ' /H'], ['recValorMedioKm', ' /KM']].forEach(([id, suf]) => {
           const e = el(id); if (e) e.textContent = formatarMoedaBR(moedaParaNumero(e.textContent) * fator) + suf;
         });
         const cardDesc = elDesc.parentElement;
@@ -503,16 +572,16 @@
       if (!html) return html;
       const t = document.createElement('div');
       t.innerHTML = html;
-      const idsEmerald = new Set(['recValorTotalJeton', 'recValorMedioEscala', 'recValorMedioAtividade', 'recValorMedioHora', 'recValorRealJeton']);
+      const idsEmerald = new Set(['recValorTotalJeton', 'recValorMedioEscala', 'recValorMedioAtividade', 'recValorMedioHora', 'recValorMedioKm', 'recValorRealJeton']);
       t.querySelectorAll('span, td').forEach(el => {
         if (el.children.length) return;
         const txt = el.textContent.trim();
-        if (/^-?R\$\s*0,00(\s*\/H)?$/i.test(txt)) {
+        if (/^-?R\$\s*0,00(\s*\/(?:H|KM))?$/i.test(txt)) {
           el.classList.remove('text-amber-400', 'text-red-400', 'text-emerald-400', 'text-cyan-400', 'text-white');
           el.classList.add('text-slate-300');
           return;
         }
-        if (/^R\$\s*[\d.]+,\d{2}(\s*\/H)?$/i.test(txt)) {
+        if (/^R\$\s*[\d.]+,\d{2}(\s*\/(?:H|KM))?$/i.test(txt)) {
           const val = moedaParaNumero(txt);
           if (val > 0.004) {
             const paiTxt = (el.parentElement ? el.parentElement.textContent : '').toUpperCase();
@@ -770,6 +839,37 @@
         if (horaL && realAntigo > 0) {
           const h = moedaParaNumero(sp(horaL).textContent);
           sp(horaL).textContent = formatarMoedaBR(h * realNovo / realAntigo) + ' /H';
+        }
+        const temMotCard = escalaTemMotoristaCiclo(e) || (
+          !card.querySelector('i.fa-house-laptop') &&
+          Array.from(card.querySelectorAll('p')).some(p => {
+            const st = p.querySelector('strong');
+            return st && /^FUN[ÇC][ÃA]O/i.test(st.textContent.trim()) && /\bMOTORISTA\b/i.test(p.textContent);
+          })
+        );
+        const logL = linha(card, /^LOG[ÍI]STICA\/DESLOCAMENTO:/);
+        const kmValL = linha(card, /^VALOR POR KM RODADO:/);
+        if (temMotCard) {
+          let kmCard = kmRodadosEscalaCiclo(e);
+          if (!kmCard && logL) {
+            const mKm = sp(logL).textContent.match(/([\d.,]+)/);
+            if (mKm) kmCard = parseFloat(mKm[1].replace(/\./g, '').replace(',', '.')) || 0;
+          }
+          const valorKm = kmCard > 0 ? (realNovo / kmCard) : 0;
+          const txtKm = `${formatarMoedaBR(valorKm)} /KM`;
+          const clsKm = Math.abs(valorKm) < 0.005 ? 'text-slate-300' : (valorKm < -0.004 ? 'text-red-400' : 'text-emerald-400');
+          if (kmValL) {
+            const sKm = sp(kmValL);
+            sKm.textContent = txtKm;
+            sKm.classList.remove('text-slate-300', 'text-red-400', 'text-emerald-400', 'text-amber-400', 'text-white');
+            sKm.classList.add(clsKm);
+          } else if (logL) {
+            const divKm = document.createElement('div');
+            divKm.innerHTML = `<strong>VALOR POR KM RODADO:</strong> <span class="${clsKm} font-bold">${txtKm}</span>`;
+            logL.after(divKm);
+          }
+        } else if (kmValL) {
+          kmValL.remove();
         }
       });
     }
@@ -1704,7 +1804,7 @@ function centralizarCelulasOrganograma(html) {
       const st = pdfStatusTag(l.tag);
       if (/^VALOR DI[ÁA]RIO (DO JETON|TOTAL|REAL)/.test(rot)) return PDF_CORES.emerald;
       if (/DESCONTO IR|PERDA DE RENDIMENTO|VALOR DA HOSPEDAGEM/.test(rot)) return valor > 0 ? PDF_CORES.red : PDF_CORES.preto;
-      if (/^QTD\. DE (ATIVIDADES|HORAS)|^VALOR POR HORA/.test(rot)) return PDF_CORES.preto;
+      if (/^QTD\. DE (ATIVIDADES|HORAS)|^VALOR POR (HORA|KM)/.test(rot)) return PDF_CORES.preto;
       if (/PERCEPT[ÍI]VEL|TOTAL DI[ÁA]RIO (DAS DI|DOS AUX)/.test(rot)) return valor > 0 ? PDF_CORES.amber : PDF_CORES.preto;
       if (/DI[ÁA]RIA|AUX[ÍI]LIO/.test(rot)) {
         if (st === 'nao') return valor > 0 ? PDF_CORES.red : PDF_CORES.preto;

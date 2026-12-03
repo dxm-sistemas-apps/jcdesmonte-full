@@ -152,7 +152,8 @@
       color: #34d399;
     }
 
-    #kpi-rendimento-hora, #tc-kpi-rendimento-hora { color: #34d399; }
+    #kpi-rendimento-hora, #tc-kpi-rendimento-hora,
+    #kpi-rendimento-km, #tc-kpi-rendimento-km { color: #34d399; }
 
     #kpi-perda-rendimento, #tc-kpi-perda-rendimento,
     #kpi-total-desconto-ir, #tc-kpi-total-desconto-ir {
@@ -417,6 +418,11 @@
           <div class="kpi-value" id="kpi-rendimento-hora">R$ 0,00/h</div>
           <div class="kpi-subtext" id="kpi-total-horas">(calculado automaticamente)</div>
         </div>
+        <div class="kpi-card success">
+          <div class="kpi-label" id="label-kpi-rendimento-km">Valor Médio / Km</div>
+          <div class="kpi-value" id="kpi-rendimento-km">R$ 0,00/km</div>
+          <div class="kpi-subtext" id="kpi-total-km-sub">(calculado automaticamente)</div>
+        </div>
         <div class="kpi-card white">
           <div class="kpi-label" id="label-kpi-total-escalas">Qtd. de Escalas</div>
           <div class="kpi-value" id="kpi-total-escalas">0</div>
@@ -493,6 +499,11 @@
           <div class="kpi-label" id="tc-label-kpi-rendimento-hora">Valor Médio / Hora</div>
           <div class="kpi-value" id="tc-kpi-rendimento-hora">R$ 0,00/h</div>
           <div class="kpi-subtext" id="tc-kpi-total-horas">(calculado automaticamente)</div>
+        </div>
+        <div class="kpi-card success">
+          <div class="kpi-label" id="tc-label-kpi-rendimento-km">Valor Médio / Km</div>
+          <div class="kpi-value" id="tc-kpi-rendimento-km">R$ 0,00/km</div>
+          <div class="kpi-subtext" id="tc-kpi-total-km-sub">(calculado automaticamente)</div>
         </div>
         <div class="kpi-card white">
           <div class="kpi-label" id="tc-label-kpi-total-escalas">Qtd. de Escalas</div>
@@ -821,6 +832,27 @@
         <div id="info-charttop3KmCiclo" class="info-abaixo-grafico"></div>
       </div>
     </section>
+    <!-- PAINEL: VALOR POR KM RODADO (top 3 escalas e 3 ciclos com maior valor por km rodado) -->
+    <section class="dashboard-grid">
+      <div class="chart-card col-6">
+        <div class="chart-card-header">
+          <div class="chart-card-title" id="title-charttop3ValorKmEscala">top 3 Escalas com Maior Valor por Km Rodado</div>
+        </div>
+        <div class="chart-container">
+          <canvas id="charttop3ValorKmEscala"></canvas>
+        </div>
+        <div id="info-charttop3ValorKmEscala" class="info-abaixo-grafico"></div>
+      </div>
+      <div class="chart-card col-6">
+        <div class="chart-card-header">
+          <div class="chart-card-title" id="title-charttop3ValorKmCiclo">3 Ciclos com Maior Valor por Km Rodado</div>
+        </div>
+        <div class="chart-container">
+          <canvas id="charttop3ValorKmCiclo"></canvas>
+        </div>
+        <div id="info-charttop3ValorKmCiclo" class="info-abaixo-grafico"></div>
+      </div>
+    </section>
     <section class="dashboard-grid">
       <div class="chart-card col-12">
         <div class="chart-card-header">
@@ -1057,6 +1089,8 @@
       top3DescontoIR: null,
       top3KmEscala: null,
       top3KmCiclo: null,
+      top3ValorKmEscala: null,
+      top3ValorKmCiclo: null,
       naturezas: null,
       composicaoUnificada: null
     };
@@ -1119,6 +1153,17 @@
     }
     function textoRendimentoHoraSub(totalHoras) {
       return `Total de ${formatarHorasDecimal(totalHoras)} Trabalhadas`;
+    }
+    function textoRendimentoKmSub(totalKm) {
+      return `Total de ${formatarKmNumeroDash(totalKm)} km Rodados`;
+    }
+    function escalaTemMotoristaDash(esc) {
+      if (!esc || esc.homeOffice === true) return false;
+      const tem = (arr) => Array.isArray(arr) && arr.some(f => String(f || '').trim().toUpperCase() === 'MOTORISTA');
+      if (tem(esc.funcaoManha) || tem(esc.funcaoTarde) || tem(esc.funcaoNoite)) return true;
+      return ['Manha', 'Tarde', 'Noite'].some(P =>
+        Array.isArray(esc['atividadesExtras' + P]) && esc['atividadesExtras' + P].some(a => a && tem(a.funcao))
+      );
     }
     function textoRecebiveisSub(valorDiarias, valorAuxilios, valorTraslado) {
       return `${formatMoeda(valorAuxilios)} Auxílios <br> ${formatMoeda(valorDiarias)} Diárias`;
@@ -1533,7 +1578,12 @@
         const valorDiarioTotal = (computarDiariasEAuxilios && totTxt !== null) ? parseMoeda(totTxt) : jetonBruto;
 
         const kmTxt = extrairCampoPorRotulo(card, 'LOGÍSTICA/DESLOCAMENTO:');
-        const kmRodados = kmTxt ? (parseFloat(String(kmTxt).replace(/[^\d,]/g, '').replace(',', '.')) || 0) : 0;
+        const kmRodados = kmTxt ? (parseFloat(String(kmTxt).replace(/\./g, '').replace(/[^\d,]/g, '').replace(',', '.')) || 0) : 0;
+        const temMotorista = Array.from(card.querySelectorAll('p')).some(p => {
+          const forte = p.querySelector('strong');
+          return forte && /^FUN[ÇC][ÃA]O/i.test(forte.textContent.trim()) && /\bMOTORISTA\b/i.test(p.textContent);
+        });
+        const valorKm = (temMotorista && kmRodados > 0) ? (valorRealAposIR / kmRodados) : 0;
 
         // Extrai itens do card JORNADA excluindo o que for NÃO PERCEPTÍVEL
         const itensJornada = [];
@@ -1554,6 +1604,8 @@
           data: dataTexto,
           cicloNome: nomeCiclo,
           kmRodados,
+          temMotorista,
+          valorKm,
           horas,
           valorHora,
           valorRealJeton: valorRealAposIR,
@@ -1969,6 +2021,7 @@
         auxiliosRecebivel: 0,
         escalas: 0,
         horas: 0,
+        kmRodados: 0,
         pernoites: 0,
         simples: 0,
         dobrada: 0,
@@ -2145,6 +2198,21 @@
           registrarNaturezasHtmlEscalas(contagemNaturezas, ciclo.escalas);
         }
         const jvCiclo = dadosJetonValoresDoCiclo(ciclo);
+        const escalasDetCiclo = extrairEscalasDetalhadasDeHtml(ciclo.escalas, nomeCicloProcessado, ciclo.computarDiariasEAuxilios !== false, aliqCiclo);
+        if (Array.isArray(ciclo.escalasData) && ciclo.escalasData.length) {
+          let idxAtiv = 0;
+          ciclo.escalasData.forEach(e => {
+            if (!e || e.homeOffice === true) return;
+            const det = escalasDetCiclo[idxAtiv++];
+            if (det) {
+              det.temMotorista = escalaTemMotoristaDash(e);
+              det.valorKm = (det.temMotorista && det.kmRodados > 0) ? (det.valorRealAposIR / det.kmRodados) : 0;
+            }
+          });
+        }
+        const kmCicloFechado = escalasDetCiclo.reduce((t, e) => t + (e.kmRodados || 0), 0);
+        acumuladoGeral.kmRodados += kmCicloFechado;
+        const valorMedioKmCiclo = kmCicloFechado > 0 ? (receitaLiquidaCiclo / kmCicloFechado) : 0;
 
         listaCiclosProcessados.push({
           num: ciclo.numero || (idx + 1),
@@ -2154,6 +2222,7 @@
           recebimentoEm: ciclo.recebimentoEm || '',
           periodo: `${ciclo.dataAbertura || 'Abertura'} (${ciclo.recebimentoEm || 'Encerrado'})`,
           horas: metricasEscalas.horasTrabalhadas,
+          kmRodados: kmCicloFechado,
           escalas: (Array.isArray(ciclo.escalasData) && ciclo.escalasData.length) ? ciclo.escalasData.filter(e => e.homeOffice !== true).length : metricasEscalas.totalEscalas,
           jetonBruto: jetonBrutoCiclo,
           valorDiarias: diariasCiclo,
@@ -2177,12 +2246,13 @@
           valorMedioEscala: valorMedioEscalaCiclo,
           valorMedioAtividade: valorMedioAtividadeCiclo,
           valorMedioHora: valorMedioHoraCiclo,
+          valorMedioKm: valorMedioKmCiclo,
           valorRealDeJeton: valorRealDeJetonCiclo,
           jv: jvCiclo,
           status: 'FECHADO'
         });
 
-        listaEscalasDetalhadas.push(...extrairEscalasDetalhadasDeHtml(ciclo.escalas, nomeCicloProcessado, ciclo.computarDiariasEAuxilios !== false, aliqCiclo));
+        listaEscalasDetalhadas.push(...escalasDetCiclo);
       });
 
       const escalasVigentes = JSON.parse(localStorage.getItem('jetcontrol_escalas_dados')) || [];
@@ -2268,10 +2338,16 @@
 
         const valorRealAposIRDetalhe = (jetonBrutoDetalhe * (1 - aliqVig)) + diariasDetalhe + auxiliosDetalhe;
         if (escala.homeOffice !== true) { // Home Office não é escala trabalhada (fora dos rankings)
+        const kmEscalaVig = (escala.kmRodados != null && escala.kmRodados !== '') ? (parseFloat(escala.kmRodados) || 0) : ((parseFloat(escala.kmFinal) >= parseFloat(escala.kmInicial)) ? (parseFloat(escala.kmFinal) - parseFloat(escala.kmInicial)) : 0);
+        acumuladoGeral.kmRodados += kmEscalaVig;
+        const temMotoristaVig = escalaTemMotoristaDash(escala);
+        const valorKmVig = (temMotoristaVig && kmEscalaVig > 0) ? (valorRealAposIRDetalhe / kmEscalaVig) : 0;
         listaEscalasDetalhadas.push({
           data: escala.data ? dataBR(escala.data) : '-',
           cicloNome: nomeCicloVigente,
-          kmRodados: (escala.kmRodados != null && escala.kmRodados !== '') ? (parseFloat(escala.kmRodados) || 0) : ((parseFloat(escala.kmFinal) >= parseFloat(escala.kmInicial)) ? (parseFloat(escala.kmFinal) - parseFloat(escala.kmInicial)) : 0),
+          kmRodados: kmEscalaVig,
+          temMotorista: temMotoristaVig,
+          valorKm: valorKmVig,
           horas: horasDetalhe,
           valorHora: horasDetalhe > 0 ? (valorRealAposIRDetalhe / horasDetalhe) : 0,
           valorRealJeton: valorRealAposIRDetalhe,
@@ -2468,6 +2544,14 @@
         const elKpiRend = document.getElementById(P + 'kpi-rendimento-hora'); elKpiRend.textContent = `${formatMoeda(rendimentoHoraVig)}/h`; elKpiRend.style.color = corMoedaDash(rendimentoHoraVig, '#34d399');
         definirTextoRotulo(P + 'kpi-total-horas', textoRendimentoHoraSub(av.horas));
 
+        const rendimentoKmVig = av.kmRodados > 0 ? (receitaLiquidaVig / av.kmRodados) : 0;
+        const elKpiRendKm = document.getElementById(P + 'kpi-rendimento-km');
+        if (elKpiRendKm) {
+          elKpiRendKm.textContent = `${formatMoeda(rendimentoKmVig)}/km`;
+          elKpiRendKm.style.color = corMoedaDash(rendimentoKmVig, '#34d399');
+        }
+        definirTextoRotulo(P + 'kpi-total-km-sub', textoRendimentoKmSub(av.kmRodados));
+
         const elKpiIR = document.getElementById(P + 'kpi-total-desconto-ir'); elKpiIR.textContent = formatMoeda(av.descontoIR); elKpiIR.style.color = corMoedaDash(av.descontoIR, '#f87171');
 
         const totalRecebivelVig = av.diariasRecebivel + av.auxiliosRecebivel;
@@ -2561,6 +2645,7 @@
 
       listaCiclosProcessados.forEach(c => {
         c.kmRodados = listaEscalasDetalhadas.filter(e => e.cicloNome === c.nome).reduce((t, e) => t + (e.kmRodados || 0), 0);
+        c.valorMedioKm = c.kmRodados > 0 ? ((c.receitaLiquida || 0) / c.kmRodados) : 0;
       });
       const kmVigenteDash = (listaCiclosProcessados.find(c => c.status === 'VIGENTE') || {}).kmRodados || 0;
       const kmTodosCiclosDash = listaCiclosProcessados.reduce((t, c) => t + (c.kmRodados || 0), 0);
@@ -2602,6 +2687,8 @@
       const top3ChegadaTarde = [...escalasComHorario].sort((a, b) => b.chegadaMin - a.chegadaMin).slice(0, 3);
       const top3KmEscala = [...listaEscalasDetalhadas].filter(e => (e.kmRodados || 0) > 0).sort((a, b) => b.kmRodados - a.kmRodados).slice(0, 3);
       const top3KmCiclo = [...listaCiclosProcessados].filter(c => (c.kmRodados || 0) > 0).sort((a, b) => b.kmRodados - a.kmRodados).slice(0, 3);
+      const top3ValorKmEscala = [...listaEscalasDetalhadas].filter(e => e.temMotorista && (e.kmRodados || 0) > 0 && (e.valorKm || 0) > 0).sort((a, b) => b.valorKm - a.valorKm).slice(0, 3);
+      const top3ValorKmCiclo = top3PorTipologia('valorMedioKm');
       const top3ValorRealJetonEscala = [...listaEscalasDetalhadas].sort((a, b) => b.valorRealJeton - a.valorRealJeton).slice(0, 3);
 
       const top3Atividades = listaEscalasDetalhadas
@@ -2647,6 +2734,8 @@
 
       renderizarGraficoTopEscalas('charttop3KmEscala', 'top3KmEscala', top3KmEscala, 'kmRodados', '#38bdf8', 'LOGÍSTICA/DESLOCAMENTO (KM)', false);
       renderizarGraficoAtividadePorCiclo('charttop3KmCiclo', 'top3KmCiclo', top3KmCiclo, 'kmRodados', '#38bdf8', 'LOGÍSTICA/DESLOCAMENTO (KM)');
+      renderizarGraficoTopEscalas('charttop3ValorKmEscala', 'top3ValorKmEscala', top3ValorKmEscala, 'valorKm', '#10b981', 'VALOR POR KM RODADO (R$)', true);
+      renderizarGraficoAtividadePorCiclo('charttop3ValorKmCiclo', 'top3ValorKmCiclo', top3ValorKmCiclo, 'valorMedioKm', '#10b981', 'VALOR MÉDIO POR KM RODADO (R$)');
 
       renderizarGraficotop3Atividades(top3Atividades);
 
@@ -2675,6 +2764,8 @@
       renderizarInfoAbaixoGrafico('charttop3DescontoIR', top3DescontoIR);
       renderizarInfoAbaixoGrafico('charttop3KmEscala', top3KmEscala);
       renderizarInfoAbaixoGrafico('charttop3KmCiclo', top3KmCiclo);
+      renderizarInfoAbaixoGrafico('charttop3ValorKmEscala', top3ValorKmEscala);
+      renderizarInfoAbaixoGrafico('charttop3ValorKmCiclo', top3ValorKmCiclo);
 
       aplicarSeletoresGraficos();
     }
@@ -3742,6 +3833,7 @@
       const labels = listaCiclosTop.map(c => rotuloPeriodo(c.nome, c.num));
       const ehMoeda = /R\$/.test(labelDataset || '');
       const ehKm = campo === 'kmRodados';
+      const ehValorKm = campo === 'valorMedioKm';
       const dados = listaCiclosTop.map(c => c[campo] || 0);
 
       graficosExtras[chaveInstancia] = new Chart(ctx, {
@@ -3758,10 +3850,10 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          formatarValorIndicador: ehKm ? ((v) => formatarKmDash(v)) : undefined,
+          formatarValorIndicador: ehKm ? ((v) => formatarKmDash(v)) : (ehValorKm ? ((v) => `${formatMoeda(v)} /KM`) : undefined),
           plugins: {
             legend: { display: false },
-            tooltip: ehKm ? { callbacks: { label: (item) => formatarKmDash(item.parsed.y) } } : (ehMoeda ? { callbacks: { label: (item) => formatMoeda(item.parsed.y) } } : {})
+            tooltip: ehKm ? { callbacks: { label: (item) => formatarKmDash(item.parsed.y) } } : (ehValorKm ? { callbacks: { label: (item) => `${formatMoeda(item.parsed.y)} /KM` } } : (ehMoeda ? { callbacks: { label: (item) => formatMoeda(item.parsed.y) } } : {}))
           },
           scales: {
             y: { grid: { color: '#334155' }, ticks: ehKm ? { color: '#94a3b8', callback: (v) => formatarKmNumeroDash(v) } : ehMoeda ? { color: '#94a3b8', callback: (v) => formatMoeda(v) } : { color: '#94a3b8', stepSize: 1, precision: 0 } },
@@ -3792,6 +3884,7 @@
       const labels = listaTop.map(e => [`${e.data} -`, ...rotuloPeriodo(e.cicloNome)]);
       const dados = listaTop.map(e => e[campo] || 0);
       const ehKm = campo === 'kmRodados';
+      const ehValorKm = campo === 'valorKm';
 
       graficosExtras[chaveInstancia] = new Chart(ctx, {
         type: 'bar',
@@ -3809,7 +3902,7 @@
           maintainAspectRatio: false,
           events: ['click', 'touchstart'], // informações detalhadas aparecem ao clicar no indicador
           // valor escrito no gráfico: exatamente como no card (horas = mesmo formato de "QTD. DE HORAS TRABALHADAS")
-          formatarValorIndicador: (v) => ehKm ? formatarKmDash(v) : (ehMoeda ? formatMoeda(v) : formatarHorasDecimal(v)),
+          formatarValorIndicador: (v) => ehKm ? formatarKmDash(v) : (ehValorKm ? `${formatMoeda(v)} /KM` : (ehMoeda ? formatMoeda(v) : formatarHorasDecimal(v))),
           plugins: {
             legend: { display: false },
             tooltip: { callbacks: {
@@ -3839,18 +3932,18 @@
     const SEQ_CICLO = [
       'ciclo',
       'simples', 'dobrada', 'tripla', 'quadrupla',
-      'escalas', 'atividades', 'horas', 'homeOffices', 'horasHO', 'kmRodados',
+      'escalas', 'atividades', 'horas', 'kmRodados', 'homeOffices', 'horasHO',
       'jetonBruto', 'receitaBruta', 'valorDiarias', 'valorAuxilios',
       'auxPercebiveis', 'auxRecebidos', 'auxNaoRecebidos', 'perda',
       'aliquotaIR', 'descontoIR', 'receitaLiquida',
-      'valorMedioEscala', 'valorMedioAtividade', 'valorMedioHora',
+      'valorMedioEscala', 'valorMedioAtividade', 'valorMedioHora', 'valorMedioKm',
       'jvJetcontrol', 'jvContracheque', 'jvDgad', 'jvBalanco', 'jvStatus'
     ];
     // Sequência padrão completa dos dados da escala (Jornada sem o que for não perceptível)
     const SEQ_ESCALA = [
       'dataEscala', 'horario', 'locais',
       'jetonBruto', 'itensJornada', 'auxPerceptivelEsc', 'diariasPerceptivelEsc',
-      'atividades', 'horas', 'valorHora', 'kmRodados',
+      'atividades', 'horas', 'kmRodados', 'valorHora', 'valorKm',
       'valorDiarioTotal', 'aliquotaIR', 'descontoIR', 'valorRealAposIR'
     ];
     const INFO_ABAIXO_GRAFICOS = {
@@ -3867,12 +3960,14 @@
       charttop3ValorMedioHora:       { tipo: 'ciclo',  campos: SEQ_CICLO },
       charttop3DescontoIR:           { tipo: 'ciclo',  campos: SEQ_CICLO },
       charttop3KmCiclo:              { tipo: 'ciclo',  campos: SEQ_CICLO },
+      charttop3ValorKmCiclo:         { tipo: 'ciclo',  campos: SEQ_CICLO },
       charttop3Horas:                { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
       charttop3ValorRealJetonEscala: { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
       charttop3ValorHora:            { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
       charttop3SaidaCedo:            { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
       charttop3ChegadaTarde:         { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
       charttop3KmEscala:             { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
+      charttop3ValorKmEscala:        { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO },
       charttop3Atividades:           { tipo: 'escala', campos: SEQ_ESCALA, camposCiclo: SEQ_CICLO }
     };
     let cicloPorNomeDash = {};
@@ -3898,7 +3993,7 @@
       horas:            { rotulo: 'QTD. DE HORAS TRABALHADAS',            valor: c => formatarHorasDecimal(c.horas || 0) },
       homeOffices:      { rotulo: 'QTD. DE HOME OFFICES',                 valor: c => String(c.homeOffices || 0) },
       horasHO:          { rotulo: 'HORAS DE HOME OFFICE (REUNIÃO)',       valor: c => formatarHorasDecimal((c.minutosHomeOfficeReuniao || 0) / 60) },
-      kmRodados:        { rotulo: 'LOGÍSTICA/DESLOCAMENTO',               valor: c => formatarKmDash(c.kmRodados || 0), cor: COR_KM },
+      kmRodados:        { rotulo: 'QTD. DE KMS RODADOS',                  valor: c => formatarKmDash(c.kmRodados || 0), cor: COR_KM },
       jetonBruto:       { rotulo: 'VALOR TOTAL DE JETON',                 valor: c => formatMoeda(c.jetonBruto || 0), cor: c => corM(c.jetonBruto, COR_VERDE) },
       receitaBruta:     { rotulo: 'RECEITA BRUTA',                        valor: c => formatMoeda(c.receitaBruta || 0), cor: c => corM(c.receitaBruta, COR_VERDE) },
       valorDiarias:     { rotulo: 'VALOR DAS DIÁRIAS',                    valor: c => formatMoeda(c.valorDiarias || 0), cor: c => corM(c.valorDiarias, COR_AMBAR) },
@@ -3913,6 +4008,7 @@
       valorMedioEscala: { rotulo: 'VALOR MÉDIO POR ESCALA',               valor: c => formatMoeda(c.valorMedioEscala || 0), cor: c => corM(c.valorMedioEscala, COR_VERDE) },
       valorMedioAtividade: { rotulo: 'VALOR MÉDIO POR ATIVIDADE',         valor: c => formatMoeda(c.valorMedioAtividade || 0), cor: c => corM(c.valorMedioAtividade, COR_VERDE) },
       valorMedioHora:   { rotulo: 'VALOR MÉDIO POR HORA TRABALHADA',      valor: c => formatMoeda(c.valorMedioHora || 0) + ' /H', cor: c => corM(c.valorMedioHora, COR_VERDE) },
+      valorMedioKm:     { rotulo: 'VALOR MÉDIO POR KM RODADO',            valor: c => formatMoeda(c.valorMedioKm || 0) + ' /KM', cor: c => corM(c.valorMedioKm, COR_VERDE) },
       jvJetcontrol:     { rotulo: 'JETON BRUTO (JETCONTROL)',             valor: c => c.jv ? formatMoeda(c.jv.jc) : '-', cor: c => c.jv ? corM(c.jv.jc, COR_VERDE) : '#64748b' },
       jvContracheque:   { rotulo: 'JETON BRUTO (CONTRACHEQUE)',           valor: c => c.jv ? formatMoeda(c.jv.cc) : '-', cor: c => c.jv ? corM(c.jv.cc, COR_CIANO) : '#64748b' },
       jvDgad:           { rotulo: 'JETON AUDITADO (DGAD)',                valor: c => c.jv ? formatMoeda(c.jv.dg) : '-', cor: c => c.jv ? corM(c.jv.dg, COR_AMBAR) : '#64748b' },
@@ -3929,7 +4025,8 @@
       atividades:       { rotulo: 'QTD. DE ATIVIDADES',                   valor: e => String(e.qtdAtividadesTotal != null ? e.qtdAtividadesTotal : (e.atividades || 0)) },
       horas:            { rotulo: 'QTD. DE HORAS TRABALHADAS',            valor: e => formatarHorasDecimal(e.horas || 0) },
       valorHora:        { rotulo: 'VALOR POR HORA TRABALHADA',            valor: e => formatMoeda(e.valorHora || 0) + ' /H', cor: e => corM(e.valorHora, COR_VERDE) },
-      kmRodados:        { rotulo: 'LOGÍSTICA/DESLOCAMENTO',               valor: e => formatarKmDash(e.kmRodados || 0), cor: COR_KM },
+      valorKm:          { rotulo: 'VALOR POR KM RODADO',                  valor: e => formatMoeda(e.valorKm || 0) + ' /KM', cor: e => corM(e.valorKm, COR_VERDE), ocultarSemMotorista: true },
+      kmRodados:        { rotulo: 'QTD. DE KMS RODADOS',                  valor: e => formatarKmDash(e.kmRodados || 0), cor: COR_KM },
       valorDiarioTotal: { rotulo: 'VALOR DIÁRIO TOTAL',                   valor: e => formatMoeda(e.valorDiarioTotal != null ? e.valorDiarioTotal : e.jetonBruto), cor: e => corM(e.valorDiarioTotal != null ? e.valorDiarioTotal : e.jetonBruto, COR_VERDE) },
       aliquotaIR:       { rotulo: 'ALÍQUOTA IR',                          valor: e => formatarAliquotaIR(e.aliquotaIR != null ? e.aliquotaIR : 22) + '%', cor: COR_IR },
       descontoIR:       { rotulo: 'VALOR DIÁRIO DO DESCONTO IR',          valor: e => formatMoeda(e.valorDescontoIR != null ? e.valorDescontoIR : e.jetonBruto * 0.22), cor: e => corM(e.valorDescontoIR != null ? e.valorDescontoIR : e.jetonBruto * 0.22, COR_IR) },
@@ -3975,6 +4072,7 @@
         .forEach(([k, v, u]) => box.style.setProperty(v, visualDe(canvasId, k) + u));
       box.style.marginTop = '10px';
       const linhaCampo = (c, obj) => {
+        if (c.ocultarSemMotorista && !obj.temMotorista) return '';
         if (c.ocultarSeZero && Math.abs(parseMoeda(c.valor(obj))) < 0.005) return '';
         const corRes = c.cor ? (typeof c.cor === 'function' ? c.cor(obj) : c.cor) : '';
         return `<div style="margin-top:6px;color:#94a3b8;">${c.rotulo}</div><div style="font-weight:700;${corRes ? 'color:' + corRes + ';' : ''}">${escaparHtmlDash(c.valor(obj))}</div>`;

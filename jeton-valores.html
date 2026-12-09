@@ -1162,80 +1162,86 @@
     function renderizarEstatisticasAno() {
       const container = document.getElementById('containerEstatisticasAno');
       const banco = obterBancoDados();
-      const lista = banco[anoAtual] || [];
+      const anos = Object.keys(banco)
+        .filter(y => Array.isArray(banco[y]) && banco[y].length > 0)
+        .sort((a, b) => Number(b) - Number(a));
 
-      if (lista.length === 0) {
+      if (anos.length === 0) {
         container.innerHTML = `
           <div class="bg-brand-card p-8 rounded-2xl border border-slate-800 text-center text-slate-500 italic">
-            NENHUM DADO REGISTRADO NO ANO ${anoAtual} PARA GERAR ESTATÍSTICAS.
+            NENHUM DADO REGISTRADO PARA GERAR ESTATÍSTICAS.
           </div>
         `;
         return;
       }
 
-      const jc = lista.map(d => formatNumeroFloat(d.jetcontrol));
-      const irpf = lista.filter(d => String(d.irpf == null ? '' : d.irpf).trim() !== '').map(d => parseIrpf(d.irpf));
-      const txtIrpfStat = (fn) => irpf.length ? formatIrpf(fn()) + '%' : '—';
-      const maxJC = Math.max(...jc);
-      const minJC = Math.min(...jc);
-      const avgJC = jc.reduce((a, b) => a + b, 0) / jc.length;
+      container.innerHTML = `<div class="space-y-6">${anos.map(ano => {
+        const lista = banco[ano] || [];
+        const jc = lista.map(d => formatNumeroFloat(d.jetcontrol));
+        const irpf = lista.filter(d => String(d.irpf == null ? '' : d.irpf).trim() !== '').map(d => parseIrpf(d.irpf));
+        const txtIrpfStat = (fn) => irpf.length ? formatIrpf(fn()) + '%' : '—';
+        const maxJC = Math.max(...jc);
+        const minJC = Math.min(...jc);
+        const avgJC = jc.reduce((a, b) => a + b, 0) / jc.length;
+        const mediaIrpfTxt = irpf.length ? (() => {
+          const valor = irpf.reduce((a, b) => a + b, 0) / irpf.length;
+          const truncado = Math.trunc(valor * 100) / 100;
+          return truncado.toLocaleString('pt-BR', {
+            minimumFractionDigits: Number.isInteger(truncado) ? 0 : 2,
+            maximumFractionDigits: 2
+          }) + '%';
+        })() : '—';
 
-      container.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="bg-brand-card rounded-2xl border border-slate-800 p-6 shadow-xl space-y-4">
-            <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
-              <i class="fa-solid fa-chart-simple text-brand-500 text-xl"></i>
-              <h3 class="text-sm font-bold text-white uppercase tracking-wider"> JETON BRUTO (JETCONTROL) - ${anoAtual}</h3>
+        return `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-brand-card rounded-2xl border border-slate-800 p-6 shadow-xl space-y-4">
+              <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
+                <i class="fa-solid fa-chart-simple text-brand-500 text-xl"></i>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider"> JETON BRUTO (JETCONTROL) - ${ano}</h3>
+              </div>
+              <div class="space-y-3 text-xs">
+                <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                  <span class="text-slate-400 font-semibold">MÊS DE MAIOR VALOR:</span>
+                  <span class="${corValorMoeda(maxJC, 'text-emerald-400')} font-black text-sm">
+                    ${formatMoeda(maxJC)} (${lista[jc.indexOf(maxJC)]?.mesRecebimento || '-'})
+                  </span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                  <span class="text-slate-400 font-semibold">MÊS DE MENOR VALOR:</span>
+                  <span class="${corValorMoeda(minJC, 'text-emerald-400')} font-black text-sm">
+                    ${formatMoeda(minJC)} (${lista[jc.indexOf(minJC)]?.mesRecebimento || '-'})
+                  </span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                  <span class="text-slate-400 font-semibold">VALOR MÉDIO ANUAL:</span>
+                  <span class="${corValorMoeda(avgJC, 'text-emerald-400')} font-black text-sm">${formatMoeda(avgJC)}</span>
+                </div>
+              </div>
             </div>
-            <div class="space-y-3 text-xs">
-              <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <span class="text-slate-400 font-semibold">MÊS DE MAIOR VALOR:</span>
-                <span class="${corValorMoeda(maxJC, 'text-emerald-400')} font-black text-sm">
-                  ${formatMoeda(maxJC)} (${lista[jc.indexOf(maxJC)]?.mesRecebimento || '-'})
-                </span>
+
+            <div class="bg-brand-card rounded-2xl border border-slate-800 p-6 shadow-xl space-y-4">
+              <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
+                <i class="fa-solid fa-percent text-red-400 text-xl"></i>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider">ALÍQUOTA IR - ${ano}</h3>
               </div>
-              <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <span class="text-slate-400 font-semibold">MÊS DE MENOR VALOR:</span>
-                <span class="${corValorMoeda(minJC, 'text-emerald-400')} font-black text-sm">
-                  ${formatMoeda(minJC)} (${lista[jc.indexOf(minJC)]?.mesRecebimento || '-'})
-                </span>
-              </div>
-              <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <span class="text-slate-400 font-semibold">VALOR MÉDIO ANUAL:</span>
-                <span class="${corValorMoeda(avgJC, 'text-emerald-400')} font-black text-sm">${formatMoeda(avgJC)}</span>
+              <div class="space-y-3 text-xs">
+                <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                  <span class="text-slate-400 font-semibold">MAIOR ALÍQUOTA:</span>
+                  <span class="text-red-400 font-black text-sm">${txtIrpfStat(() => Math.max(...irpf))}</span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                  <span class="text-slate-400 font-semibold">MENOR ALÍQUOTA:</span>
+                  <span class="text-red-400 font-black text-sm">${txtIrpfStat(() => Math.min(...irpf))}</span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                  <span class="text-slate-400 font-semibold">MÉDIA ANUAL:</span>
+                  <span class="text-red-400 font-black text-sm">${mediaIrpfTxt}</span>
+                </div>
               </div>
             </div>
           </div>
-
-          <div class="bg-brand-card rounded-2xl border border-slate-800 p-6 shadow-xl space-y-4">
-            <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
-              <i class="fa-solid fa-percent text-red-400 text-xl"></i>
-              <h3 class="text-sm font-bold text-white uppercase tracking-wider">ALÍQUOTA IR - ${anoAtual}</h3>
-            </div>
-            <div class="space-y-3 text-xs">
-              <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <span class="text-slate-400 font-semibold">MAIOR ALÍQUOTA:</span>
-                <span class="text-red-400 font-black text-sm">${txtIrpfStat(() => Math.max(...irpf))}</span>
-              </div>
-              <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <span class="text-slate-400 font-semibold">MENOR ALÍQUOTA:</span>
-                <span class="text-red-400 font-black text-sm">${txtIrpfStat(() => Math.min(...irpf))}</span>
-              </div>
-              <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <span class="text-slate-400 font-semibold">MÉDIA ANUAL:</span>
-                <span class="text-red-400 font-black text-sm">${(() => {
-    const valor = irpf.reduce((a, b) => a + b, 0) / irpf.length;
-    const truncado = Math.trunc(valor * 100) / 100;
-    return truncado.toLocaleString('pt-BR', {
-        minimumFractionDigits: Number.isInteger(truncado) ? 0 : 2,
-        maximumFractionDigits: 2
-    });
-})()}%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
+        `;
+      }).join('')}</div>`;
     }
 
     function renderizarConsolidado() {
@@ -1493,7 +1499,7 @@
         const banco = obterBancoDados();
         banco[ano] = [];
         salvarBancoDados(banco);
-        renderizarTabelaAno();
+        renderizarTabelaAno(); renderizarEstatisticasAno(); renderizarConsolidado();
       }
     }
 
@@ -1770,6 +1776,11 @@
       validarCamposFormulario();
       assinaturaJV = assinaturaDadosJV();
       restaurarRolagemSessao();
+      if (window.JetSyncReady && typeof window.JetSyncReady.then === 'function') {
+        window.JetSyncReady.then(function (houveMudanca) {
+          if (houveMudanca) atualizarJetonValoresSeMudou();
+        });
+      }
     });
 
     // ===== Mantém a tela exatamente onde está (atualização automática e F5) =====
@@ -1851,11 +1862,16 @@
       ].join('|');
     }
 
+    let _ultimaAssinaturaCiclosJV = null;
     function atualizarJetonValoresSeMudou() {
-      const mudouCiclo = sincronizarLancamentosComCiclosFechados();
       const atual = assinaturaDadosJV();
-      if (!mudouCiclo && atual === assinaturaJV) return;
-      assinaturaJV = atual;
+      if (atual === assinaturaJV) return;
+      const rawCiclos = localStorage.getItem(STORAGE_KEY_CICLOS_FECHADOS_JV) || '';
+      if (rawCiclos !== _ultimaAssinaturaCiclosJV) {
+        _ultimaAssinaturaCiclosJV = rawCiclos;
+        sincronizarLancamentosComCiclosFechados();
+      }
+      assinaturaJV = assinaturaDadosJV();
       puxarDadosDoSistema(false);
       if (abaAtiva === 'tabela') renderizarTabelaAno();
       if (abaAtiva === 'dashboard') renderizarEstatisticasAno();

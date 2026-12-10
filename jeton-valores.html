@@ -394,8 +394,7 @@
     </section>
 
     <!-- ABA 2: TABELA DE LANÇAMENTOS -->
-    <section id="aba-tabela"
-      class="aba-conteudo hidden bg-brand-card rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-xl space-y-6">
+    <section id="aba-tabela" class="aba-conteudo hidden space-y-6">
       <div id="containerTabelaAno"></div>
     </section>
 
@@ -1001,7 +1000,7 @@
 
 
     // ===== Classificação crescente/decrescente clicando no título das colunas =====
-    let ordTabelaAno = { col: 'ciclo', dir: 'desc' };
+    const ordTabelaAnoPorAno = {};
     const ordConsolidado = {};
     const ORDEM_STATUS_JV = { 'JETON EM DÉFICIT': 1, 'SEM JETON': 2, 'JETON CORRETO': 3, 'JETON EM SUPERÁVIT': 4 };
 
@@ -1037,9 +1036,12 @@
         : ' <i class="fa-solid fa-sort-down text-brand-400 ml-1"></i>';
     }
 
-    function ordenarTabelaAno(col) {
-      if (ordTabelaAno.col === col) ordTabelaAno.dir = ordTabelaAno.dir === 'asc' ? 'desc' : 'asc';
-      else ordTabelaAno = { col, dir: 'desc' };
+    function ordenarTabelaAno(ano, col) {
+      if (col === undefined) { col = ano; ano = anoAtual; }
+      const cur = ordTabelaAnoPorAno[ano] || { col: 'ciclo', dir: 'desc' };
+      if (cur.col === col) cur.dir = cur.dir === 'asc' ? 'desc' : 'asc';
+      else { cur.col = col; cur.dir = 'desc'; }
+      ordTabelaAnoPorAno[ano] = cur;
       renderizarTabelaAno();
     }
 
@@ -1054,28 +1056,39 @@
     function renderizarTabelaAno() {
       const container = document.getElementById('containerTabelaAno');
       const banco = obterBancoDados();
-      const lista = banco[anoAtual] || [];
+      const anos = Object.keys(banco)
+        .filter(y => Array.isArray(banco[y]) && banco[y].length > 0)
+        .sort((a, b) => Number(b) - Number(a));
+
+      if (anos.length === 0) {
+        container.innerHTML = `
+          <div class="bg-brand-card p-8 rounded-2xl border border-slate-800 text-center text-slate-500 italic">
+            NENHUM LANÇAMENTO REGISTRADO PARA GERAR TABELA.
+          </div>
+        `;
+        return;
+      }
+
       const numCiclos = mapaNumeroCiclos(banco);
-      // ordenação conforme coluna clicada (padrão: do último ciclo para o primeiro)
-      const exibicao = ordenarListaJV(lista.map((d, i) => ({ d, i })), ordTabelaAno.col, ordTabelaAno.dir, numCiclos, x => x.d);
+      container.innerHTML = `<div class="space-y-6">${anos.map(ano => {
+        const lista = banco[ano] || [];
+        const ordAtual = ordTabelaAnoPorAno[ano] || { col: 'ciclo', dir: 'desc' };
+        // ordenação conforme coluna clicada (padrão: do último ciclo para o primeiro)
+        const exibicao = ordenarListaJV(lista.map((d, i) => ({ d, i })), ordAtual.col, ordAtual.dir, numCiclos, x => x.d);
 
-      let totais = {jc: 0, jcL: 0, cc: 0, ccL: 0, dg: 0, diff: 0};
-      lista.forEach(d => {
-        const jc = formatNumeroFloat(d.jetcontrol);
-        const cc = formatNumeroFloat(d.contracheque);
-        totais.jc += jc;
-        totais.jcL += calcLiq(jc, d.irpf);
-        totais.cc += cc;
-        totais.ccL += calcLiq(cc, d.irpf);
-        totais.dg += formatNumeroFloat(d.dgad);
-        totais.diff += getDiff(jc, cc);
-      });
+        let totais = {jc: 0, jcL: 0, cc: 0, ccL: 0, dg: 0, diff: 0};
+        lista.forEach(d => {
+          const jc = formatNumeroFloat(d.jetcontrol);
+          const cc = formatNumeroFloat(d.contracheque);
+          totais.jc += jc;
+          totais.jcL += calcLiq(jc, d.irpf);
+          totais.cc += cc;
+          totais.ccL += calcLiq(cc, d.irpf);
+          totais.dg += formatNumeroFloat(d.dgad);
+          totais.diff += getDiff(jc, cc);
+        });
 
-      let linhasHTML = '';
-      if (lista.length === 0) {
-        linhasHTML = `<tr><td colspan="11" class="py-6 text-slate-500 italic text-center">NENHUM LANÇAMENTO REGISTRADO PARA O ANO ${anoAtual}.</td></tr>`;
-      } else {
-        linhasHTML = exibicao.map(({ d, i }) => {
+        const linhasHTML = exibicao.map(({ d, i }) => {
           const st = getStatus(d.jetcontrol, d.contracheque);
           const diff = getDiff(d.jetcontrol, d.contracheque);
           const diffColor = diff < 0 ? 'text-red-400' : diff > 0 ? 'text-cyan-400' : 'text-slate-300';
@@ -1092,41 +1105,39 @@
               <td class="px-3 py-2.5 font-black ${diffColor}">${formatMoeda(diff)}</td>
               <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${st.cor}">${st.texto}</span></td>
               <td class="px-3 py-2.5 whitespace-nowrap">
-                <button type="button" onclick="abrirEdicaoLancamento('${anoAtual}', ${i})" title="Editar lançamento" class="bg-brand-600/80 hover:bg-brand-500 text-white font-bold px-2.5 py-1 rounded-lg text-[10px] uppercase transition"><i class="fa-solid fa-pen mr-1"></i>Editar</button>
-                <button type="button" onclick="excluirLancamento('${anoAtual}', ${i})" title="Excluir lançamento" class="bg-slate-800 hover:bg-red-700 text-red-300 hover:text-white font-bold px-2.5 py-1 rounded-lg text-[10px] uppercase transition ml-1"><i class="fa-solid fa-trash-can"></i></button>
+                <button type="button" onclick="abrirEdicaoLancamento('${ano}', ${i})" title="Editar lançamento" class="bg-brand-600/80 hover:bg-brand-500 text-white font-bold px-2.5 py-1 rounded-lg text-[10px] uppercase transition"><i class="fa-solid fa-pen mr-1"></i>Editar</button>
+                <button type="button" onclick="excluirLancamento('${ano}', ${i})" title="Excluir lançamento" class="bg-slate-800 hover:bg-red-700 text-red-300 hover:text-white font-bold px-2.5 py-1 rounded-lg text-[10px] uppercase transition ml-1"><i class="fa-solid fa-trash-can"></i></button>
               </td>
             </tr>
           `;
         }).join('');
-      }
 
-      container.innerHTML = `
-        <div class="space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span class="text-base font-bold text-brand-500">ANO FISCAL: ${anoAtual}</span>
-            <span class="text-xs text-slate-400 font-semibold">${lista.length} CICLOS LANÇADOS</span>
-          </div>
+        return `
+          <div class="bg-brand-card rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span class="text-base font-bold text-brand-500">ANO FISCAL: ${ano}</span>
+              <span class="text-xs text-slate-400 font-semibold">${lista.length} CICLOS LANÇADOS</span>
+            </div>
 
-          <div class="overflow-x-auto rounded-xl border border-slate-800">
-            <table class="w-full text-center text-xs divide-y divide-slate-800">
-              <thead class="bg-slate-900 text-slate-400 font-bold uppercase text-[10px]">
-                <tr>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('ciclo')">CICLO${iconeOrdenacaoJV(ordTabelaAno, 'ciclo')}</th>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('mes')">MÊS <br>RECEBIMENTO${iconeOrdenacaoJV(ordTabelaAno, 'mes')}</th>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('irpf')">ALÍQUOTA IR${iconeOrdenacaoJV(ordTabelaAno, 'irpf')}</th>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('jc')">JETON BRUTO <BR>(JETCONTROL)${iconeOrdenacaoJV(ordTabelaAno, 'jc')}</th>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('jcL')">JETON LÍQUIDO <BR>(JETCONTROL)${iconeOrdenacaoJV(ordTabelaAno, 'jcL')}</th>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('cc')">JETON BRUTO <BR>(CONTRACHEQUE)${iconeOrdenacaoJV(ordTabelaAno, 'cc')}</th>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('ccL')">JETON LÍQUIDO <BR>(CONTRACHEQUE)${iconeOrdenacaoJV(ordTabelaAno, 'ccL')}</th>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('dg')">JETON AUDITADO <BR>(DGAD)${iconeOrdenacaoJV(ordTabelaAno, 'dg')}</th>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('diff')">BALANÇO${iconeOrdenacaoJV(ordTabelaAno, 'diff')}</th>
-                  <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('status')">STATUS${iconeOrdenacaoJV(ordTabelaAno, 'status')}</th>
-                  <th class="px-3 py-3">AÇÕES</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800/60 bg-slate-900/40 font-medium">
-                ${linhasHTML}
-                ${lista.length > 0 ? `
+            <div class="overflow-x-auto rounded-xl border border-slate-800">
+              <table class="w-full text-center text-xs divide-y divide-slate-800">
+                <thead class="bg-slate-900 text-slate-400 font-bold uppercase text-[10px]">
+                  <tr>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'ciclo')">CICLO${iconeOrdenacaoJV(ordAtual, 'ciclo')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'mes')">MÊS <br>RECEBIMENTO${iconeOrdenacaoJV(ordAtual, 'mes')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'irpf')">ALÍQUOTA IR${iconeOrdenacaoJV(ordAtual, 'irpf')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'jc')">JETON BRUTO <BR>(JETCONTROL)${iconeOrdenacaoJV(ordAtual, 'jc')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'jcL')">JETON LÍQUIDO <BR>(JETCONTROL)${iconeOrdenacaoJV(ordAtual, 'jcL')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'cc')">JETON BRUTO <BR>(CONTRACHEQUE)${iconeOrdenacaoJV(ordAtual, 'cc')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'ccL')">JETON LÍQUIDO <BR>(CONTRACHEQUE)${iconeOrdenacaoJV(ordAtual, 'ccL')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'dg')">JETON AUDITADO <BR>(DGAD)${iconeOrdenacaoJV(ordAtual, 'dg')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'diff')">BALANÇO${iconeOrdenacaoJV(ordAtual, 'diff')}</th>
+                    <th class="px-3 py-3 cursor-pointer select-none hover:text-white transition" onclick="ordenarTabelaAno('${ano}', 'status')">STATUS${iconeOrdenacaoJV(ordAtual, 'status')}</th>
+                    <th class="px-3 py-3">AÇÕES</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 bg-slate-900/40 font-medium">
+                  ${linhasHTML}
                   <tr class="bg-slate-950 font-bold border-t-2 border-slate-700">
                     <td class="px-3 py-3 text-white font-black">TOTAL</td>
                     <td class="px-3 py-3"></td>
@@ -1140,23 +1151,21 @@
                     <td class="px-3 py-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${getStatusTotal(totais).cor}">${getStatusTotal(totais).texto}</span></td>
                     <td class="px-3 py-3"></td>
                   </tr>
-                ` : ''}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
 
-          ${lista.length > 0 ? `
             <div class="flex flex-wrap gap-3 pt-2 justify-center">
-              <button onclick="exportarRelatorioAnoPDF('${anoAtual}')" class="bg-brand-600 hover:bg-brand-500 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow-lg transition">
+              <button onclick="exportarRelatorioAnoPDF('${ano}')" class="bg-brand-600 hover:bg-brand-500 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow-lg transition">
                 <i class="fa-solid fa-file-pdf"></i> GERAR RELATÓRIO
               </button>
-              <button onclick="limparTabelaAno('${anoAtual}')" class="bg-red-700/80 hover:bg-red-600 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow-lg transition">
+              <button onclick="limparTabelaAno('${ano}')" class="bg-red-700/80 hover:bg-red-600 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow-lg transition">
                 <i class="fa-solid fa-trash-can"></i> LIMPAR TABELA
               </button>
             </div>
-          ` : ''}
-        </div>
-      `;
+          </div>
+        `;
+      }).join('')}</div>`;
     }
 
     function renderizarEstatisticasAno() {
@@ -1267,7 +1276,7 @@
       }
 
       const stats = anos.map(year => {
-        const sum = banco[year].reduce((a, b) => a + formatNumeroFloat(b.jetcontrol), 0);
+        const sum = banco[year].reduce((a, b) => a + calcLiq(b.jetcontrol, b.irpf), 0);
         return {year, sum};
       });
       const max = stats.reduce((prev, curr) => (curr.sum > prev.sum ? curr : prev), stats[0]);
@@ -1277,15 +1286,15 @@
       containerResumo.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-900/60 rounded-xl border border-slate-800">
           <div class="p-3 text-center sm:border-r border-slate-800">
-            <p class="text-[11px] font-bold text-slate-400 uppercase">Maior Jeton Anual</p>
+            <p class="text-[11px] font-bold text-slate-400 uppercase">MAIOR JETON LÍQUIDO ANUAL</p>
             <p class="text-base font-black ${corValorMoeda(max.sum, 'text-emerald-400')} mt-1">${formatMoeda(max.sum)} (${max.year})</p>
           </div>
           <div class="p-3 text-center sm:border-r border-slate-800">
-            <p class="text-[11px] font-bold text-slate-400 uppercase">Menor Jeton Anual</p>
+            <p class="text-[11px] font-bold text-slate-400 uppercase">MENOR JETON LÍQUIDO ANUAL</p>
             <p class="text-base font-black ${corValorMoeda(min.sum, 'text-emerald-400')} mt-1">${formatMoeda(min.sum)} (${min.year})</p>
           </div>
           <div class="p-3 text-center">
-            <p class="text-[11px] font-bold text-slate-400 uppercase">Média Geral Anual</p>
+            <p class="text-[11px] font-bold text-slate-400 uppercase">MÉDIA GERAL LÍQUIDA ANUAL</p>
             <p class="text-base font-black ${corValorMoeda(avg, 'text-emerald-400')} mt-1">${formatMoeda(avg)}</p>
           </div>
         </div>

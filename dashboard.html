@@ -563,24 +563,51 @@
       <div class="chart-card-header">
         <div>
           <div class="chart-card-title" id="title-jeton-historico">Histórico Consolidado de Jeton <BR>(Todos os Ciclos Lançados)</div>
-          <div class="kpi-subtext text-justify" id="jh-subtitulo" style="margin-top:2px;">Dados lançados na página Valores (jeton líquido do JETCONTROL somado por ano).</div>
+          <div class="kpi-subtext text-justify" id="jh-subtitulo" style="margin-top:2px;">Dados lançados na página Valores (jeton do JETCONTROL somado por ano).</div>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card success">
+          <div class="kpi-label">Maior Jeton Anual</div>
+          <div class="kpi-value text-emerald-400" id="jh-maior">R$ 0,00</div>
+          <div class="kpi-subtext" id="jh-maior-sub">-</div>
+        </div>
+        <div class="kpi-card negativo">
+          <div class="kpi-label">Menor Jeton Anual</div>
+          <div class="kpi-value text-red-400" id="jh-menor">R$ 0,00</div>
+          <div class="kpi-subtext" id="jh-menor-sub">-</div>
+        </div>
+        <div class="kpi-card cyan">
+          <div class="kpi-label">Média Geral Anual</div>
+          <div class="kpi-value" id="jh-media">R$ 0,00</div>
+          <div class="kpi-subtext" id="jh-media-sub">-</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTÓRICO CONSOLIDADO DE JETON LÍQUIDO (vem de jeton-valores.html) -->
+    <section class="chart-card" id="card-jeton-historico-liquido">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title" id="title-jeton-historico-liquido">Histórico Consolidado de Jeton Líquido <BR>(Todos os Ciclos Lançados)</div>
+          <div class="kpi-subtext text-justify" id="jh-liq-subtitulo" style="margin-top:2px;">Dados lançados na página Valores (jeton líquido do JETCONTROL somado por ano).</div>
         </div>
       </div>
       <div class="kpi-grid">
         <div class="kpi-card success">
           <div class="kpi-label">Maior Jeton Líquido Anual</div>
-          <div class="kpi-value text-emerald-400" id="jh-maior">R$ 0,00</div>
-          <div class="kpi-subtext" id="jh-maior-sub">-</div>
+          <div class="kpi-value text-emerald-400" id="jh-liq-maior">R$ 0,00</div>
+          <div class="kpi-subtext" id="jh-liq-maior-sub">-</div>
         </div>
         <div class="kpi-card negativo">
           <div class="kpi-label">Menor Jeton Líquido Anual</div>
-          <div class="kpi-value text-red-400" id="jh-menor">R$ 0,00</div>
-          <div class="kpi-subtext" id="jh-menor-sub">-</div>
+          <div class="kpi-value text-red-400" id="jh-liq-menor">R$ 0,00</div>
+          <div class="kpi-subtext" id="jh-liq-menor-sub">-</div>
         </div>
         <div class="kpi-card cyan">
           <div class="kpi-label">Média Geral Líquida Anual</div>
-          <div class="kpi-value" id="jh-media">R$ 0,00</div>
-          <div class="kpi-subtext" id="jh-media-sub">-</div>
+          <div class="kpi-value" id="jh-liq-media">R$ 0,00</div>
+          <div class="kpi-subtext" id="jh-liq-media-sub">-</div>
         </div>
       </div>
     </section>
@@ -1979,6 +2006,9 @@
         set('jh-maior', moeda(0)); set('jh-menor', moeda(0)); set('jh-media', moeda(0));
         setCor('jh-maior', 0, '#34d399'); setCor('jh-menor', 0, '#f87171'); setCor('jh-media', 0, '#f8fafc');
         set('jh-maior-sub', 'Nenhum ciclo lançado'); set('jh-menor-sub', 'Nenhum ciclo lançado'); set('jh-media-sub', 'Nenhum ciclo lançado');
+        set('jh-liq-maior', moeda(0)); set('jh-liq-menor', moeda(0)); set('jh-liq-media', moeda(0));
+        setCor('jh-liq-maior', 0, '#34d399'); setCor('jh-liq-menor', 0, '#f87171'); setCor('jh-liq-media', 0, '#f8fafc');
+        set('jh-liq-maior-sub', 'Nenhum ciclo lançado'); set('jh-liq-menor-sub', 'Nenhum ciclo lançado'); set('jh-liq-media-sub', 'Nenhum ciclo lançado');
         return;
       }
       const calcLiqJV = (d) => {
@@ -1988,14 +2018,22 @@
         const irPct = rawIr === '' ? 22 : (parseFloat(rawIr.replace(/\s/g, '').replace('%', '').replace(',', '.')) || 0);
         return v * (1 - (irPct / 100));
       };
-      const totais = anos.map(a => ({ ano: a, soma: banco[a].reduce((t, d) => t + calcLiqJV(d), 0), ciclos: banco[a].length }));
-      const maior = totais.reduce((p, c) => (c.soma > p.soma ? c : p), totais[0]);
-      const menor = totais.reduce((p, c) => (c.soma < p.soma ? c : p), totais[0]);
-      const media = totais.reduce((t, c) => t + c.soma, 0) / totais.length;
-      const totalCiclos = totais.reduce((t, c) => t + c.ciclos, 0);
+      const totaisBruto = anos.map(a => ({ ano: a, soma: banco[a].reduce((t, d) => t + (parseFloat(d.jetcontrol) || 0), 0), ciclos: banco[a].length }));
+      const maior = totaisBruto.reduce((p, c) => (c.soma > p.soma ? c : p), totaisBruto[0]);
+      const menor = totaisBruto.reduce((p, c) => (c.soma < p.soma ? c : p), totaisBruto[0]);
+      const media = totaisBruto.reduce((t, c) => t + c.soma, 0) / totaisBruto.length;
+      const totalCiclos = totaisBruto.reduce((t, c) => t + c.ciclos, 0);
       set('jh-maior', moeda(maior.soma)); setCor('jh-maior', maior.soma, '#34d399'); set('jh-maior-sub', `Ano ${maior.ano} • ${maior.ciclos} ciclo(s) lançado(s)`);
       set('jh-menor', moeda(menor.soma)); setCor('jh-menor', menor.soma, '#f87171'); set('jh-menor-sub', `Ano ${menor.ano} • ${menor.ciclos} ciclo(s) lançado(s)`);
-      set('jh-media', moeda(media)); setCor('jh-media', media, '#f8fafc'); set('jh-media-sub', `${totais.length} ano(s) • ${totalCiclos} ciclo(s) lançado(s)`);
+      set('jh-media', moeda(media)); setCor('jh-media', media, '#f8fafc'); set('jh-media-sub', `${totaisBruto.length} ano(s) • ${totalCiclos} ciclo(s) lançado(s)`);
+
+      const totaisLiq = anos.map(a => ({ ano: a, soma: banco[a].reduce((t, d) => t + calcLiqJV(d), 0), ciclos: banco[a].length }));
+      const maiorLiq = totaisLiq.reduce((p, c) => (c.soma > p.soma ? c : p), totaisLiq[0]);
+      const menorLiq = totaisLiq.reduce((p, c) => (c.soma < p.soma ? c : p), totaisLiq[0]);
+      const mediaLiq = totaisLiq.reduce((t, c) => t + c.soma, 0) / totaisLiq.length;
+      set('jh-liq-maior', moeda(maiorLiq.soma)); setCor('jh-liq-maior', maiorLiq.soma, '#34d399'); set('jh-liq-maior-sub', `Ano ${maiorLiq.ano} • ${maiorLiq.ciclos} ciclo(s) lançado(s)`);
+      set('jh-liq-menor', moeda(menorLiq.soma)); setCor('jh-liq-menor', menorLiq.soma, '#f87171'); set('jh-liq-menor-sub', `Ano ${menorLiq.ano} • ${menorLiq.ciclos} ciclo(s) lançado(s)`);
+      set('jh-liq-media', moeda(mediaLiq)); setCor('jh-liq-media', mediaLiq, '#f8fafc'); set('jh-liq-media-sub', `${totaisLiq.length} ano(s) • ${totalCiclos} ciclo(s) lançado(s)`);
     }
 
     function carregarEProcessarDados() {

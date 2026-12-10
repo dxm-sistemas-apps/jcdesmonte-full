@@ -1275,27 +1275,52 @@
         return;
       }
 
-      const stats = anos.map(year => {
+      const statsBruto = anos.map(year => {
+        const sum = banco[year].reduce((a, b) => a + formatNumeroFloat(b.jetcontrol), 0);
+        return {year, sum};
+      });
+      const max = statsBruto.reduce((prev, curr) => (curr.sum > prev.sum ? curr : prev), statsBruto[0]);
+      const min = statsBruto.reduce((prev, curr) => (curr.sum < prev.sum ? curr : prev), statsBruto[0]);
+      const avg = statsBruto.reduce((a, b) => a + b.sum, 0) / statsBruto.length;
+
+      const statsLiq = anos.map(year => {
         const sum = banco[year].reduce((a, b) => a + calcLiq(b.jetcontrol, b.irpf), 0);
         return {year, sum};
       });
-      const max = stats.reduce((prev, curr) => (curr.sum > prev.sum ? curr : prev), stats[0]);
-      const min = stats.reduce((prev, curr) => (curr.sum < prev.sum ? curr : prev), stats[0]);
-      const avg = stats.reduce((a, b) => a + b.sum, 0) / stats.length;
+      const maxLiq = statsLiq.reduce((prev, curr) => (curr.sum > prev.sum ? curr : prev), statsLiq[0]);
+      const minLiq = statsLiq.reduce((prev, curr) => (curr.sum < prev.sum ? curr : prev), statsLiq[0]);
+      const avgLiq = statsLiq.reduce((a, b) => a + b.sum, 0) / statsLiq.length;
 
       containerResumo.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-900/60 rounded-xl border border-slate-800">
-          <div class="p-3 text-center sm:border-r border-slate-800">
-            <p class="text-[11px] font-bold text-slate-400 uppercase">MAIOR JETON LÍQUIDO ANUAL</p>
-            <p class="text-base font-black ${corValorMoeda(max.sum, 'text-emerald-400')} mt-1">${formatMoeda(max.sum)} (${max.year})</p>
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-900/60 rounded-xl border border-slate-800">
+            <div class="p-3 text-center sm:border-r border-slate-800">
+              <p class="text-[11px] font-bold text-slate-400 uppercase">Maior Jeton Anual</p>
+              <p class="text-base font-black ${corValorMoeda(max.sum, 'text-emerald-400')} mt-1">${formatMoeda(max.sum)} (${max.year})</p>
+            </div>
+            <div class="p-3 text-center sm:border-r border-slate-800">
+              <p class="text-[11px] font-bold text-slate-400 uppercase">Menor Jeton Anual</p>
+              <p class="text-base font-black ${corValorMoeda(min.sum, 'text-emerald-400')} mt-1">${formatMoeda(min.sum)} (${min.year})</p>
+            </div>
+            <div class="p-3 text-center">
+              <p class="text-[11px] font-bold text-slate-400 uppercase">Média Geral Anual</p>
+              <p class="text-base font-black ${corValorMoeda(avg, 'text-emerald-400')} mt-1">${formatMoeda(avg)}</p>
+            </div>
           </div>
-          <div class="p-3 text-center sm:border-r border-slate-800">
-            <p class="text-[11px] font-bold text-slate-400 uppercase">MENOR JETON LÍQUIDO ANUAL</p>
-            <p class="text-base font-black ${corValorMoeda(min.sum, 'text-emerald-400')} mt-1">${formatMoeda(min.sum)} (${min.year})</p>
-          </div>
-          <div class="p-3 text-center">
-            <p class="text-[11px] font-bold text-slate-400 uppercase">MÉDIA GERAL LÍQUIDA ANUAL</p>
-            <p class="text-base font-black ${corValorMoeda(avg, 'text-emerald-400')} mt-1">${formatMoeda(avg)}</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-900/60 rounded-xl border border-slate-800">
+            <div class="p-3 text-center sm:border-r border-slate-800">
+              <p class="text-[11px] font-bold text-slate-400 uppercase">MAIOR JETON LÍQUIDO ANUAL</p>
+              <p class="text-base font-black ${corValorMoeda(maxLiq.sum, 'text-emerald-400')} mt-1">${formatMoeda(maxLiq.sum)} (${maxLiq.year})</p>
+            </div>
+            <div class="p-3 text-center sm:border-r border-slate-800">
+              <p class="text-[11px] font-bold text-slate-400 uppercase">MENOR JETON LÍQUIDO ANUAL</p>
+              <p class="text-base font-black ${corValorMoeda(minLiq.sum, 'text-emerald-400')} mt-1">${formatMoeda(minLiq.sum)} (${minLiq.year})</p>
+            </div>
+            <div class="p-3 text-center">
+              <p class="text-[11px] font-bold text-slate-400 uppercase">MÉDIA GERAL LÍQUIDA ANUAL</p>
+              <p class="text-base font-black ${corValorMoeda(avgLiq, 'text-emerald-400')} mt-1">${formatMoeda(avgLiq)}</p>
+            </div>
           </div>
         </div>
       `;

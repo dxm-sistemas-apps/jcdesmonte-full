@@ -1425,6 +1425,32 @@
     const STORAGE_KEY_RASCUNHO = 'jetcontrol_escala_rascunho';
     const STORAGE_KEY_CICLO = 'jetcontrol_ciclo_dados';
     const STORAGE_KEY_CICLOS_FECHADOS = 'jetcontrol_ciclos_fechados';
+    const CHAVE_VALORES_APLICADOS = 'jetcontrol_valores_aplicados';
+
+    // ---- VALORES DA PÁGINA INICIAL (jeton simples/dobrado, diárias, auxílios) ----
+    const VALORES_BASE_JET = { jetonSimples: 100, jetonDobrado: 220, diariaAlimentacao: 52, diariaHospedagem: 274.10, diariaTraslado: 0, alimentacao: 57.70, transporte: 31.08 };
+    function numValorCfg(v, padrao) {
+      if (typeof v === 'number') return isFinite(v) ? v : padrao;
+      if (v === undefined || v === null || String(v).trim() === '') return padrao;
+      const n = parseFloat(String(v).replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+      return isFinite(n) ? n : padrao;
+    }
+    function lerValoresConfig() {
+      let salvos = {};
+      try { salvos = JSON.parse(localStorage.getItem(STORAGE_KEY_VALORES) || '{}') || {}; } catch (_) {}
+      const r = {};
+      Object.keys(VALORES_BASE_JET).forEach(k => { r[k] = numValorCfg(salvos[k], VALORES_BASE_JET[k]); });
+      return r;
+    }
+    const CFG_VALORES = lerValoresConfig();
+    const JET_STR_SIMPLES = CFG_VALORES.jetonSimples.toFixed(2);
+    const JET_STR_DOBRADO = CFG_VALORES.jetonDobrado.toFixed(2);
+    const ehJetonSimples = (j) => Math.abs((parseFloat(j) || 0) - CFG_VALORES.jetonSimples) < 0.005;
+    const ehJetonDobrado = (j) => Math.abs((parseFloat(j) || 0) - CFG_VALORES.jetonDobrado) < 0.005;
+    const rotuloMoedaCfg = (n) => 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    // Selects fixos do HTML: ajustam as opções de jeton para os valores atuais da página inicial
+    document.querySelectorAll('option[value="100.00"]').forEach(o => { o.value = JET_STR_SIMPLES; o.textContent = rotuloMoedaCfg(CFG_VALORES.jetonSimples); });
+    document.querySelectorAll('option[value="220.00"]').forEach(o => { o.value = JET_STR_DOBRADO; o.textContent = rotuloMoedaCfg(CFG_VALORES.jetonDobrado); });
 
     // Lista de Municípios Elegíveis
     const MUNICIPIOS_ELEGIVEIS = [
@@ -1718,7 +1744,7 @@
       return `<option value="" ${v === '' ? 'selected' : ''}>${placeholder || 'ESCOLHA A NATUREZA'}</option>` +
         OPCOES_NATUREZA.map(op => `<option value="${op}" ${v === op ? 'selected' : ''}>${op}</option>`).join('');
     }
-    const OPCOES_JETON = [['0.00', 'R$ 0,00'], ['100.00', 'R$ 100,00'], ['220.00', 'R$ 220,00']];
+    const OPCOES_JETON = [['0.00', 'R$ 0,00'], [JET_STR_SIMPLES, rotuloMoedaCfg(CFG_VALORES.jetonSimples)], [JET_STR_DOBRADO, rotuloMoedaCfg(CFG_VALORES.jetonDobrado)]];
     function htmlOpcoesJeton(sel) {
       const v = (sel === undefined || sel === null || sel === '') ? '' : Number(sel).toFixed(2);
       return `<option value="" disabled ${v === '' ? 'selected' : ''}>ESCOLHA O VALOR</option>` +
@@ -1741,8 +1767,8 @@
         if (Array.isArray(arr) && arr.length) { arr.forEach(j => out.push(parseFloat(j) || 0)); return; }
         const j = parseFloat(esc['jeton' + P]);
         if (!j) { if (esc['jeton' + P] === 0 && esc['local' + P]) out.push(0); return; }
-        if (Math.abs(j - 200) < 0.005) { out.push(100, 100); }
-        else if (Math.abs(j - 440) < 0.005) { out.push(220, 220); }
+        if (Math.abs(j - 2 * CFG_VALORES.jetonSimples) < 0.005) { out.push(CFG_VALORES.jetonSimples, CFG_VALORES.jetonSimples); }
+        else if (Math.abs(j - 2 * CFG_VALORES.jetonDobrado) < 0.005) { out.push(CFG_VALORES.jetonDobrado, CFG_VALORES.jetonDobrado); }
         else out.push(j);
       });
       return out;
@@ -2397,8 +2423,8 @@
     }
     sincronizarAliquotaVigente();
 
-    const JETON_MEDIO_DOBRADA = 220;
-    const JETON_MEDIO_QUADRUPLA = 440;
+    const JETON_MEDIO_DOBRADA = CFG_VALORES.jetonDobrado;
+    const JETON_MEDIO_QUADRUPLA = 2 * CFG_VALORES.jetonDobrado;
     const ALIQUOTA_IR_HOME_OFFICE = 0.22;
     const VALOR_PERDA_RENDIMENTO_COM_ATIVIDADE = 160;
     // Perda média do home office sem atividade: jeton médio já descontada a alíquota de IR do ciclo
@@ -2819,14 +2845,14 @@
 
     const MAPA_LOCAIS_BASE = (() => {
       const m = new Map();
-      LOCAIS_JETON_100.forEach(n => m.set(normLocal(n), { nome: n.toUpperCase(), jeton: '100.00' }));
-      LOCAIS_JETON_220.forEach(n => m.set(normLocal(n), { nome: n.toUpperCase(), jeton: '220.00' }));
+      LOCAIS_JETON_100.forEach(n => m.set(normLocal(n), { nome: n.toUpperCase(), jeton: JET_STR_SIMPLES }));
+      LOCAIS_JETON_220.forEach(n => m.set(normLocal(n), { nome: n.toUpperCase(), jeton: JET_STR_DOBRADO }));
       // Nova Iguaçu (R$ 220,00) = "LOCALIDADE - NOVA IGUAÇU"; "NOVA IGUAÇU" puro permanece R$ 100,00
       NOVA_IGUACU_220.forEach(sub => {
         const nome = `${sub} - NOVA IGUAÇU`.toUpperCase();
-        m.set(normLocal(nome), { nome, jeton: '220.00' });
+        m.set(normLocal(nome), { nome, jeton: JET_STR_DOBRADO });
         // formato antigo "NOVA IGUAÇU - (LOCALIDADE)" continua reconhecido (não é sugerido)
-        m.set(normLocal(`NOVA IGUAÇU - (${sub})`), { nome: `NOVA IGUAÇU - (${sub})`.toUpperCase(), jeton: '220.00', alias: true });
+        m.set(normLocal(`NOVA IGUAÇU - (${sub})`), { nome: `NOVA IGUAÇU - (${sub})`.toUpperCase(), jeton: JET_STR_DOBRADO, alias: true });
       });
       return m;
     })();
@@ -3054,8 +3080,8 @@
       escalasSalvas.forEach(esc => {
         const jetons = listaJetonsEscala(esc);
         jetons.forEach(j => {
-          if (j === 100 || j === 100.00) totalSimples++;
-          if (j === 220 || j === 220.00) totalDobradas++;
+          if (ehJetonSimples(j)) totalSimples++;
+          if (ehJetonDobrado(j)) totalDobradas++;
         });
 
         if (esc.localNoite && esc.percepcaoQuartoJeton !== 'SIM') {
@@ -4769,6 +4795,100 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       ciclo.aliquotaIR = pct;
       ciclo.aliqFmt = 3; // marca: snapshot já atualizado com alíquota + valor médio por km
     }
+
+    // ---- NOVOS VALORES DA PÁGINA INICIAL: recalcula tudo o que já está guardado ----
+    // Jeton simples/dobrado, diárias e auxílios das escalas (ciclo vigente e ciclos fechados),
+    // os cartões/resumos dos ciclos fechados e o JETCONTROL dos lançamentos de Jeton Valores.
+    function aplicarNovosValoresAosDados() {
+      const novo = lerValoresConfig();
+      let ant = null;
+      try { ant = JSON.parse(localStorage.getItem(CHAVE_VALORES_APLICADOS) || 'null'); } catch (_) {}
+      const velho = Object.assign({}, VALORES_BASE_JET);
+      if (ant && typeof ant === 'object') Object.keys(VALORES_BASE_JET).forEach(k => { if (typeof ant[k] === 'number') velho[k] = ant[k]; });
+      const mudou = Object.keys(VALORES_BASE_JET).some(k => Math.abs(novo[k] - velho[k]) > 0.004);
+      if (!mudou) return false;
+
+      const mapJ = (v) => {
+        v = parseFloat(v) || 0;
+        if (Math.abs(v - velho.jetonSimples) < 0.005) return novo.jetonSimples;
+        if (Math.abs(v - velho.jetonDobrado) < 0.005) return novo.jetonDobrado;
+        return v;
+      };
+      const recalcularEscala = (esc) => {
+        if (!esc || typeof esc !== 'object') return;
+        PERIODOS_ATIV.forEach(P => {
+          const arr = esc['jetons' + P];
+          let lista = null, temArr = false;
+          if (Array.isArray(arr) && arr.length) { lista = arr.map(x => parseFloat(x) || 0); temArr = true; }
+          else {
+            const j = parseFloat(esc['jeton' + P]);
+            if (!j) return;
+            if (Math.abs(j - 2 * velho.jetonSimples) < 0.005) lista = [velho.jetonSimples, velho.jetonSimples];
+            else if (Math.abs(j - 2 * velho.jetonDobrado) < 0.005) lista = [velho.jetonDobrado, velho.jetonDobrado];
+            else lista = [j];
+          }
+          const nova = lista.map(mapJ);
+          if (temArr) esc['jetons' + P] = nova;
+          esc['jeton' + P] = nova.reduce((a, b) => a + b, 0);
+          (esc['atividadesExtras' + P] || []).forEach(a => { if (a && a.jeton !== undefined && a.jeton !== '') a.jeton = mapJ(a.jeton); });
+        });
+        if (esc.homeOffice !== true) {
+          const ex = obterValoresExtrasEscala(esc.data, [
+            { local: esc.localManha || esc.local, pernoite: esc.pernoiteManha },
+            { local: esc.localTarde, pernoite: esc.pernoiteTarde },
+            { local: esc.localNoite, pernoite: esc.pernoiteNoite },
+            ...extrasComoTurnos(esc)
+          ]);
+          const temItens = esc.valorDiariaAlimentacao !== undefined || esc.valorAuxAlimentacao !== undefined;
+          esc.valorDiarias = ex.valorDiarias;
+          esc.valorAuxilios = ex.valorAuxilios;
+          if (temItens) {
+            esc.valorDiariaAlimentacao = ex.diariaAlimentacao;
+            esc.valorDiariaPernoite = ex.diariaPernoite;
+            esc.valorDiariaTraslado = ex.diariaTraslado;
+            esc.valorAuxAlimentacao = ex.auxAlimentacao;
+            esc.valorAuxTransporte = ex.auxTransporte;
+          }
+          const rec = somarComponentesRecebiveis(extrasGravadosEscala(esc), esc);
+          esc.valorDiarioTotal = (parseFloat(esc.jetonManha) || 0) + (parseFloat(esc.jetonTarde) || 0)
+            + (parseFloat(esc.jetonNoite) || 0) * (esc.percepcaoQuartoJeton === 'SIM' ? 2 : 1) + rec.diarias + rec.auxilios;
+        }
+      };
+
+      try {
+        const abertas = JSON.parse(localStorage.getItem(STORAGE_KEY_ESCALAS) || '[]') || [];
+        if (Array.isArray(abertas) && abertas.length) {
+          abertas.forEach(recalcularEscala);
+          localStorage.setItem(STORAGE_KEY_ESCALAS, JSON.stringify(abertas));
+        }
+      } catch (_) {}
+      try {
+        const ciclos = JSON.parse(localStorage.getItem(STORAGE_KEY_CICLOS_FECHADOS) || '[]') || [];
+        let alterouCiclos = false;
+        ciclos.forEach(c => {
+          if (!c || !Array.isArray(c.escalasData) || !c.escalasData.length) return;
+          c.escalasData.forEach(recalcularEscala);
+          regerarSnapshotsCicloFechado(c);
+          c.organogramaDiarias = '';
+          c.organogramaAuxilios = '';
+          alterouCiclos = true;
+        });
+        if (alterouCiclos) {
+          localStorage.setItem(STORAGE_KEY_CICLOS_FECHADOS, JSON.stringify(ciclos));
+          ciclos.forEach(sincronizarLancamentoJetonValores);
+        }
+      } catch (e) { console.error('Falha ao recalcular ciclos com os novos valores:', e); }
+      localStorage.setItem(CHAVE_VALORES_APLICADOS, JSON.stringify(novo));
+      return true;
+    }
+    // Se os valores mudaram desde que esta página abriu (outra aba/nuvem), recarrega para usar os novos
+    function valoresMudaramDesdeCarga() {
+      const n = lerValoresConfig();
+      return Object.keys(VALORES_BASE_JET).some(k => Math.abs(n[k] - CFG_VALORES[k]) > 0.004);
+    }
+    function avisarValoresAplicados() {
+      try { if (window.parent && window.parent !== window) window.parent.postMessage({ tipo: 'jetcontrol-valores-aplicados' }, location.origin); } catch (_) {}
+    }
     // Atualiza ciclos fechados quando a alíquota lançada em Jeton Valores mudou
     function atualizarCiclosFechadosComAliquota() {
       let ciclos = [];
@@ -4813,8 +4933,8 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
       escalasArr.forEach(esc => {
         const jetons = listaJetonsEscala(esc);
         jetons.forEach(j => {
-          if (j === 100 || j === 100.00) totalSimples++;
-          if (j === 220 || j === 220.00) totalDobradas++;
+          if (ehJetonSimples(j)) totalSimples++;
+          if (ehJetonDobrado(j)) totalDobradas++;
         });
         if (esc.localNoite && esc.percepcaoQuartoJeton !== 'SIM') totalTriplas++;
         if (esc.percepcaoQuartoJeton === 'SIM') totalQuadruplas++;
@@ -5430,6 +5550,8 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
     window.addEventListener('DOMContentLoaded', () => {
       inicializarMenuRodape();
       var iniciar = function () {
+        if (aplicarNovosValoresAosDados() && valoresMudaramDesdeCarga()) { location.reload(); return; }
+        avisarValoresAplicados();
         sincronizarAliquotaVigente();
         atualizarCiclosFechadosComAliquota();
         carregarRascunhoForm();
@@ -5454,6 +5576,7 @@ painel.className = 'absolute z-50 mt-1 left-1/2 -translate-x-1/2 bg-slate-900 bo
 
     // Alíquota lançada em Jeton Valores: reaplica ao voltar para esta página/aba
     function reaplicarAliquotaIR() {
+      if (aplicarNovosValoresAosDados() && valoresMudaramDesdeCarga()) { location.reload(); return; }
       const antes = ALIQ_IR_PCT;
       sincronizarAliquotaVigente();
       const mudouFechados = atualizarCiclosFechadosComAliquota();

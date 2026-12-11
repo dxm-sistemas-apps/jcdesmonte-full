@@ -317,14 +317,6 @@
       return (Number(v) || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'}).replace(/\u00a0/g, ' ');
     }
     // ===== Alíquota de IR por ciclo (valor lançado em Jeton Valores; padrão 22% enquanto não lançado) =====
-    let _cacheBancoJV = { raw: null, obj: {} };
-    function obterBancoJetonValoresCache() {
-      const raw = localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}';
-      if (raw !== _cacheBancoJV.raw) {
-        try { _cacheBancoJV = { raw, obj: JSON.parse(raw) || {} }; } catch (_) { _cacheBancoJV = { raw, obj: {} }; }
-      }
-      return _cacheBancoJV.obj;
-    }
     function aliquotaIRDoCiclo(c) {
       const padrao = {pct: 22, informada: false};
       try {
@@ -332,7 +324,7 @@
         const pA = String(c.dataAbertura).split('-'), pF = String(c.dataFechamento).split('-');
         if (pA.length !== 3 || pF.length !== 3) return padrao;
         const label = `${pA[2]}/${pA[1]} A ${pF[2]}/${pF[1]}`;
-        const banco = obterBancoJetonValoresCache();
+        const banco = JSON.parse(localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}') || {};
         const partes = String(c.recebimentoEm || '').split('/');
         const mes = (partes[0] || '').trim().toUpperCase(), ano = (partes[1] || '').trim();
         const achados = [];
@@ -349,51 +341,6 @@
     function formatarAliquotaIR(n) { const v = parseFloat(Number(n).toFixed(4)); let s = String(v); const i = s.indexOf('.'); if (i >= 0 && s.length - i - 1 < 2) s = v.toFixed(2); return s.replace('.', ','); } // 21,1 => 21,10
     function rotuloAliquotaIR(info) {return formatarAliquotaIR(info.pct) + '%' + (info.informada ? '' : ' (PADRÃO)');}
 
-    function numeroKmCiclo(v) {
-      if (v === '' || v === null || v === undefined) return null;
-      if (typeof v === 'number') return isFinite(v) ? v : null;
-      const s = String(v).trim();
-      if (!s) return null;
-      if (s.includes(',')) { const n = parseFloat(s.replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : null; }
-      if (/^\d{1,3}(\.\d{3})+$/.test(s)) { const n = parseFloat(s.replace(/\./g, '')); return isFinite(n) ? n : null; }
-      const n = parseFloat(s.replace(',', '.'));
-      return isFinite(n) ? n : null;
-    }
-    function kmRodadosEscalaCiclo(e) {
-      if (!e || e.homeOffice === true) return 0;
-      if (e.kmRodados != null && e.kmRodados !== '') return parseFloat(e.kmRodados) || 0;
-      const i = numeroKmCiclo(e.kmInicial), f = numeroKmCiclo(e.kmFinal);
-      return (i !== null && f !== null && f >= i) ? (f - i) : 0;
-    }
-    function escalaTemMotoristaCiclo(e) {
-      if (!e || e.homeOffice === true) return false;
-      const tem = (arr) => Array.isArray(arr) && arr.some(f => String(f || '').trim().toUpperCase() === 'MOTORISTA');
-      if (tem(e.funcaoManha) || tem(e.funcaoTarde) || tem(e.funcaoNoite)) return true;
-      return ['Manha', 'Tarde', 'Noite'].some(P =>
-        Array.isArray(e['atividadesExtras' + P]) && e['atividadesExtras' + P].some(a => a && tem(a.funcao))
-      );
-    }
-    function totalKmsDoCiclo(c) {
-      if (Array.isArray(c.escalasData) && c.escalasData.length) {
-        return c.escalasData.reduce((s, e) => s + kmRodadosEscalaCiclo(e), 0);
-      }
-      if (c.escalas) {
-        const t = document.createElement('div');
-        t.innerHTML = c.escalas;
-        let soma = 0;
-        t.querySelectorAll('div > strong').forEach(st => {
-          if (/^LOG[ÍI]STICA\/DESLOCAMENTO:$/i.test(st.textContent.trim())) {
-            const sp = st.nextElementSibling;
-            const txt = sp ? sp.textContent : st.parentElement.textContent;
-            const m = String(txt).match(/([\d.,]+)/);
-            if (m) soma += (parseFloat(m[1].replace(/\./g, '').replace(',', '.')) || 0);
-          }
-        });
-        return soma;
-      }
-      return 0;
-    }
-
     // Reaplica a alíquota atual do ciclo ao resumo de receitas guardado (só troca o desconto de IR e o que depende dele)
     function repararAliquotaCiclos() {
       let ciclos;
@@ -402,11 +349,11 @@
       ciclos.forEach(c => {
         if (!c || !c.receitas) return;
         const pct = aliquotaIRDoCiclo(c).pct;
-        if (c.aliqFmt !== 3) { // ajusta o cartão "Alíquota de IR" já guardado: vermelho e 2 casas (21,10%)
+        if (c.aliqFmt !== 2) { // ajusta o cartão "Alíquota de IR" já guardado: vermelho e 2 casas (21,10%)
           const t0 = document.createElement('div'); t0.innerHTML = c.receitas;
           const a0 = t0.querySelector('#recAliqIR');
           if (a0) { a0.textContent = formatarAliquotaIR(c.aliquotaIR != null ? c.aliquotaIR : pct) + '%'; a0.classList.remove('text-white'); a0.classList.add('text-red-400'); c.receitas = t0.innerHTML; }
-          c.aliqFmt = 3; mudou = true;
+          c.aliqFmt = 2; mudou = true;
         }
         const temp = document.createElement('div');
         temp.innerHTML = c.receitas;
@@ -429,35 +376,11 @@
           : (Array.isArray(c.escalasData) ? c.escalasData.reduce((s, e) => s + (parseFloat(e && e.valorHospedagem) || 0), 0) : 0);
         const descNovo = jeton * (pct / 100);
         const realNovo = (jeton - descNovo) + diariasRec + auxiliosRec - hospedagem;
-
-        let inseriuKm = false;
-        const elMedioHora = el('recValorMedioHora');
-        if (!el('recValorMedioKm') && elMedioHora && elMedioHora.parentElement) {
-          const cardHora = elMedioHora.parentElement;
-          const novoKm = cardHora.cloneNode(true);
-          const spansKm = novoKm.querySelectorAll('span');
-          if (spansKm[0]) spansKm[0].textContent = 'Valor Médio por Km Rodado';
-          if (spansKm[1]) {
-            spansKm[1].id = 'recValorMedioKm';
-            const totKmC = totalKmsDoCiclo(c);
-            const valKmC = totKmC > 0 ? realNovo / totKmC : 0;
-            spansKm[1].textContent = `${formatarMoedaBR(valKmC)} /KM`;
-            spansKm[1].className = `text-xl font-black ${Math.abs(valKmC) < 0.005 ? 'text-slate-300' : (valKmC < -0.004 ? 'text-red-400' : 'text-emerald-400')}`;
-          }
-          cardHora.after(novoKm);
-          inseriuKm = true;
-        }
-
-        if (!inseriuKm && c.aliquotaIR === pct && Math.abs(descAntigo - descNovo) < 0.01 && Math.abs(realAntigo - realNovo) < 0.01) return;
-        if (inseriuKm && c.aliquotaIR === pct && Math.abs(descAntigo - descNovo) < 0.01 && Math.abs(realAntigo - realNovo) < 0.01) {
-          c.receitas = temp.innerHTML;
-          mudou = true;
-          return;
-        }
+        if (c.aliquotaIR === pct && Math.abs(descAntigo - descNovo) < 0.01 && Math.abs(realAntigo - realNovo) < 0.01) return;
         const fator = realAntigo > 0 ? realNovo / realAntigo : 1;
         elDesc.textContent = formatarMoedaBR(descNovo);
         elReal.textContent = formatarMoedaBR(realNovo);
-        [['recValorMedioEscala', ''], ['recValorMedioAtividade', ''], ['recValorMedioHora', ' /H'], ['recValorMedioKm', ' /KM']].forEach(([id, suf]) => {
+        [['recValorMedioEscala', ''], ['recValorMedioAtividade', ''], ['recValorMedioHora', ' /H']].forEach(([id, suf]) => {
           const e = el(id); if (e) e.textContent = formatarMoedaBR(moedaParaNumero(e.textContent) * fator) + suf;
         });
         const cardDesc = elDesc.parentElement;
@@ -508,8 +431,21 @@
         liquida
       };
     }
+    // Valores de jeton configurados na página inicial (jeton simples / dobrado)
+    function jetValorCfg(chave, padrao) {
+      try {
+        const s = JSON.parse(localStorage.getItem('jetcontrol_valores_custom') || '{}') || {};
+        const v = s[chave];
+        if (v === undefined || v === null || String(v).trim() === '') return padrao;
+        const n = parseFloat(String(v).replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+        return isFinite(n) ? n : padrao;
+      } catch (_) { return padrao; }
+    }
+    function jetSimples() { return jetValorCfg('jetonSimples', 100); }
+    function jetDobrado() { return jetValorCfg('jetonDobrado', 220); }
+    function jetMediaHO() { return (jetDobrado() + 2 * jetDobrado()) / 2; }
     // Perda de rendimento padrão do home office (média entre jeton dobrado e quádruplo, já sem IR) — igual ao de Escalas
-    const perdaMediaHO = (aliqPct) => ((220 + 440) / 2) * (1 - aliqPct / 100);
+    const perdaMediaHO = (aliqPct) => jetMediaHO() * (1 - aliqPct / 100);
     // Separa escalas de atividade de home office (e os 3 modos de home office) e soma a perda de rendimento
     function resumoEscalasHomeOffice(escalasArr, aliqPct) {
       if (aliqPct === undefined) aliqPct = 22;
@@ -518,7 +454,7 @@
         if (e && e.homeOffice === true) {
           r.ho++;
           if (['compulsorio', 'reuniao', 'solicitado'].includes(e.homeOfficeCondicao)) r[e.homeOfficeCondicao]++;
-          r.perda += e.haveraAtividade === true ? (((220 + 440) / 2) / 2) * (1 - aliqPct / 100) : perdaMediaHO(aliqPct);
+          r.perda += e.haveraAtividade === true ? (jetMediaHO() / 2) * (1 - aliqPct / 100) : perdaMediaHO(aliqPct);
         } else r.escalas++;
       });
       return r;
@@ -551,7 +487,7 @@
         const pA = String(c.dataAbertura).split('-'), pF = String(c.dataFechamento).split('-');
         if (pA.length !== 3 || pF.length !== 3) return null;
         const label = `${pA[2]}/${pA[1]} A ${pF[2]}/${pF[1]}`;
-        const banco = obterBancoJetonValoresCache();
+        const banco = JSON.parse(localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '{}') || {};
         const partes = String(c.recebimentoEm || '').split('/');
         const mes = (partes[0] || '').trim().toUpperCase(), ano = (partes[1] || '').trim();
         const achados = [];
@@ -572,16 +508,16 @@
       if (!html) return html;
       const t = document.createElement('div');
       t.innerHTML = html;
-      const idsEmerald = new Set(['recValorTotalJeton', 'recValorMedioEscala', 'recValorMedioAtividade', 'recValorMedioHora', 'recValorMedioKm', 'recValorRealJeton']);
+      const idsEmerald = new Set(['recValorTotalJeton', 'recValorMedioEscala', 'recValorMedioAtividade', 'recValorMedioHora', 'recValorRealJeton']);
       t.querySelectorAll('span, td').forEach(el => {
         if (el.children.length) return;
         const txt = el.textContent.trim();
-        if (/^-?R\$\s*0,00(\s*\/(?:H|KM))?$/i.test(txt)) {
+        if (/^-?R\$\s*0,00(\s*\/H)?$/i.test(txt)) {
           el.classList.remove('text-amber-400', 'text-red-400', 'text-emerald-400', 'text-cyan-400', 'text-white');
           el.classList.add('text-slate-300');
           return;
         }
-        if (/^R\$\s*[\d.]+,\d{2}(\s*\/(?:H|KM))?$/i.test(txt)) {
+        if (/^R\$\s*[\d.]+,\d{2}(\s*\/H)?$/i.test(txt)) {
           const val = moedaParaNumero(txt);
           if (val > 0.004) {
             const paiTxt = (el.parentElement ? el.parentElement.textContent : '').toUpperCase();
@@ -616,85 +552,6 @@
         });
       });
       return t.innerHTML;
-    }
-    const NATUREZAS_ATIVIDADE_CICLO = [
-      'FISCALIZAÇÃO DE EMPRESA CREDENCIADA',
-      'FISCALIZAÇÃO DE PRIMEIRO CREDENCIAMENTO',
-      'FISCALIZAÇÃO DE RENOVAÇÃO DE CREDENCIAMENTO',
-      'FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA',
-      'FISCALIZAÇÃO DE FORÇA TAREFA',
-      'FISCALIZAÇÃO DE LEVANTAMENTO DE PONTO',
-      'FISCALIZAÇÃO DE RETIRADA DE MATERIAL',
-      'FISCALIZAÇÃO DE APOIO'
-    ];
-    const NATUREZAS_NAO_ACUMULAM_MESMO_LOCAL_CICLO = new Set([
-      'FISCALIZAÇÃO DE APURAÇÃO DE DENÚNCIA',
-      'FISCALIZAÇÃO DE FORÇA TAREFA',
-      'FISCALIZAÇÃO DE LEVANTAMENTO DE PONTO',
-      'FISCALIZAÇÃO DE RETIRADA DE MATERIAL',
-      'FISCALIZAÇÃO DE APOIO'
-    ]);
-    function normalizarLocalNaturezaCiclo(loc) {
-      return String(loc || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
-    }
-    function registrarNaturezaCiclo(mapa, nat, local, vistosEscala) {
-      if (!nat) return;
-      const k = String(nat).trim().toUpperCase();
-      if (!Object.prototype.hasOwnProperty.call(mapa, k)) return;
-      if (vistosEscala && NATUREZAS_NAO_ACUMULAM_MESMO_LOCAL_CICLO.has(k)) {
-        const locNorm = normalizarLocalNaturezaCiclo(local);
-        if (locNorm) {
-          const chavePar = k + '||' + locNorm;
-          if (vistosEscala.has(chavePar)) return;
-          vistosEscala.add(chavePar);
-        }
-      }
-      mapa[k]++;
-    }
-    function contarNaturezasCiclo(ciclo) {
-      const mapa = {};
-      NATUREZAS_ATIVIDADE_CICLO.forEach(n => { mapa[n] = 0; });
-      if (Array.isArray(ciclo.escalasData) && ciclo.escalasData.length) {
-        ciclo.escalasData.forEach(e => {
-          if (!e || e.homeOffice === true) return;
-          const vistos = new Set();
-          ['Manha', 'Tarde', 'Noite'].forEach(P => {
-            registrarNaturezaCiclo(mapa, e['natureza' + P], e['local' + P], vistos);
-            (e['atividadesExtras' + P] || []).forEach(a => {
-              if (a) registrarNaturezaCiclo(mapa, a.natureza, a.local, vistos);
-            });
-          });
-        });
-      } else if (ciclo.escalas) {
-        const tmpNat = document.createElement('div');
-        tmpNat.innerHTML = ciclo.escalas;
-        const cards = tmpNat.querySelectorAll('#containerCardsEscalas > div, .pdf-card');
-        cards.forEach(card => {
-          if (card.querySelector('i.fa-house-laptop')) return;
-          const vistos = new Set();
-          let ultimoLocal = '';
-          card.querySelectorAll('p').forEach(p => {
-            const st = p.querySelector('strong');
-            if (!st) return;
-            const rot = st.textContent.trim();
-            if (/^LOCAL(\s*\(\d+ª ATIVIDADE\))?:$/.test(rot)) {
-              ultimoLocal = p.textContent.replace(st.textContent, '').trim();
-            } else if (/^NATUREZA(\s*\(\d+ª ATIVIDADE\))?:$/.test(rot)) {
-              registrarNaturezaCiclo(mapa, p.textContent.replace(st.textContent, '').trim(), ultimoLocal, vistos);
-            }
-          });
-        });
-      }
-      return mapa;
-    }
-    function htmlNaturezasCiclo(ciclo) {
-      const mapa = contarNaturezasCiclo(ciclo);
-      const linhas = NATUREZAS_ATIVIDADE_CICLO.map(nat => {
-        const qtd = mapa[nat] || 0;
-        const corQtd = qtd > 0 ? 'text-white' : 'text-slate-500';
-        return `<span class="block text-sm text-slate-300">${nat}: <span class="${corQtd} font-black">${qtd}</span></span>`;
-      }).join('');
-      return `<span class="block text-sm mt-2 font-bold text-slate-200">DISTRIBUIÇÃO DE NATUREZA DA ATIVIDADE:</span>` + linhas;
     }
     // Mesma regra de BALANÇO/STATUS da página Jeton Valores (balanço = contracheque - JETCONTROL)
     function htmlJetonValoresCiclo(ciclo) {
@@ -740,7 +597,6 @@
         + `<span class="block text-sm text-slate-300">ALÍQUOTA IR: <span class="text-red-400 font-black">${rotuloAliquotaIR(aliquotaIRDoCiclo(ciclo))}</span></span>`
         + `<span class="block text-sm text-slate-300">DESCONTO IR: <span class="${corValorMoeda(r.desconto, 'text-red-400')} font-black">${formatarMoedaBR(r.desconto)}</span></span>`
         + `<span class="block text-sm text-slate-300">RECEITA LÍQUIDA: <span class="${corValorMoeda(r.liquida, 'text-emerald-400')} font-black">${formatarMoedaBR(r.liquida)}</span></span>`
-        + htmlNaturezasCiclo(ciclo)
         + htmlJetonValoresCiclo(ciclo);
     }
 
@@ -824,7 +680,7 @@
         const e = (Array.isArray(escalasData) ? escalasData[idx] : null) || {};
         const perda = linha(card, /^PERDA DE RENDIMENTO/);
         if (perda && e.homeOffice === true) {
-          const v = e.haveraAtividade === true ? (((220 + 440) / 2) / 2) * (1 - pct / 100) : perdaMediaHO(pct);
+          const v = e.haveraAtividade === true ? (jetMediaHO() / 2) * (1 - pct / 100) : perdaMediaHO(pct);
           perda.querySelector(':scope > span').textContent = formatarMoedaBR(v);
           return;
         }
@@ -839,37 +695,6 @@
         if (horaL && realAntigo > 0) {
           const h = moedaParaNumero(sp(horaL).textContent);
           sp(horaL).textContent = formatarMoedaBR(h * realNovo / realAntigo) + ' /H';
-        }
-        const temMotCard = escalaTemMotoristaCiclo(e) || (
-          !card.querySelector('i.fa-house-laptop') &&
-          Array.from(card.querySelectorAll('p')).some(p => {
-            const st = p.querySelector('strong');
-            return st && /^FUN[ÇC][ÃA]O/i.test(st.textContent.trim()) && /\bMOTORISTA\b/i.test(p.textContent);
-          })
-        );
-        const logL = linha(card, /^LOG[ÍI]STICA\/DESLOCAMENTO:/);
-        const kmValL = linha(card, /^VALOR POR KM RODADO:/);
-        if (temMotCard) {
-          let kmCard = kmRodadosEscalaCiclo(e);
-          if (!kmCard && logL) {
-            const mKm = sp(logL).textContent.match(/([\d.,]+)/);
-            if (mKm) kmCard = parseFloat(mKm[1].replace(/\./g, '').replace(',', '.')) || 0;
-          }
-          const valorKm = kmCard > 0 ? (realNovo / kmCard) : 0;
-          const txtKm = `${formatarMoedaBR(valorKm)} /KM`;
-          const clsKm = Math.abs(valorKm) < 0.005 ? 'text-slate-300' : (valorKm < -0.004 ? 'text-red-400' : 'text-emerald-400');
-          if (kmValL) {
-            const sKm = sp(kmValL);
-            sKm.textContent = txtKm;
-            sKm.classList.remove('text-slate-300', 'text-red-400', 'text-emerald-400', 'text-amber-400', 'text-white');
-            sKm.classList.add(clsKm);
-          } else if (logL) {
-            const divKm = document.createElement('div');
-            divKm.innerHTML = `<strong>VALOR POR KM RODADO:</strong> <span class="${clsKm} font-bold">${txtKm}</span>`;
-            logL.after(divKm);
-          }
-        } else if (kmValL) {
-          kmValL.remove();
         }
       });
     }
@@ -944,35 +769,17 @@
     }
 
     // Remove a crase dos períodos exibidos ("26/03/2026 À 25/04/2026" -> "26/03/2026 A 25/04/2026"),
-    // inspecionando apenas os nós adicionados para não percorrer o DOM inteiro a cada atualização
+    // inclusive nos ciclos antigos que guardaram o texto com crase
     function semCrasePeriodosNaTela(raiz) {
-      const alvo = raiz || document.body;
-      if (!alvo) return;
       const re = /(\d{2}\/\d{2}(?:\/\d{2,4})?)(\s*)À(\s*)(\d{2}\/\d{2})/g;
-      if (alvo.nodeType === 3) {
-        if (alvo.nodeValue && alvo.nodeValue.indexOf('À') >= 0) {
-          const t = alvo.nodeValue.replace(re, '$1$2A$3$4');
-          if (t !== alvo.nodeValue) alvo.nodeValue = t;
-        }
-        return;
-      }
-      if (alvo.nodeType !== 1) return;
-      const w = document.createTreeWalker(alvo, NodeFilter.SHOW_TEXT);
+      const w = document.createTreeWalker(raiz || document.body, NodeFilter.SHOW_TEXT);
       let n;
-      while ((n = w.nextNode())) {
-        if (n.nodeValue.indexOf('À') >= 0) {
-          const t = n.nodeValue.replace(re, '$1$2A$3$4');
-          if (t !== n.nodeValue) n.nodeValue = t;
-        }
-      }
+      while ((n = w.nextNode())) { if (n.nodeValue.indexOf('À') >= 0) { const t = n.nodeValue.replace(re, '$1$2A$3$4'); if (t !== n.nodeValue) n.nodeValue = t; } }
     }
     (function () {
-      const ini = () => {
-        semCrasePeriodosNaTela(document.body);
-        new MutationObserver((muts) => {
-          muts.forEach(m => m.addedNodes && m.addedNodes.forEach(no => semCrasePeriodosNaTela(no)));
-        }).observe(document.body, { childList: true, subtree: true });
-      };
+      let ag = false;
+      const varrer = () => { ag = false; semCrasePeriodosNaTela(document.body); };
+      const ini = () => { varrer(); new MutationObserver(() => { if (!ag) { ag = true; setTimeout(varrer, 50); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ini); else ini();
     })();
 
@@ -1155,49 +962,17 @@ function centralizarCelulasOrganograma(html) {
       if (mudou) localStorage.setItem(STORAGE_KEY_CICLOS, JSON.stringify(ciclos));
     }
 
-    let _mapaCiclosRenderizados = {};
-
-    function montarCorpoCicloHTML(ciclo) {
-      const {diarias: htmlDiarias, auxilios: htmlAuxilios} = organogramasDoCiclo(ciclo);
-      return `
-          <div class="p-5">
-            ${gerarCardDescricaoPeriodo(ciclo)}
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-900 text-xs uppercase text-slate-400">
-                <tr>
-                  <th class="px-4 py-3 w-64">CONTAINER</th>
-                  <th class="px-4 py-3">DADOS DO CICLO</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800">
-                <tr><td class="px-4 py-4 align-top font-black text-amber-400 uppercase">1. Organograma das Diárias</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(removerQuadroInformativoLocais(htmlDiarias)))}</td></tr>
-                <tr><td class="px-4 py-4 align-top font-black text-emerald-400 uppercase">2. Organograma dos Auxílios</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(removerQuadroInformativoLocais(htmlAuxilios)))}</td></tr>
-                <tr><td class="px-4 py-4 align-top font-black text-cyan-400 uppercase">3. RECEITAS E DESPESAS DO CICLO</td><td class="p-4 align-top">${recolorirValoresZerados(desabilitarCamposEditaveis(normalizarHTML(ciclo.receitas)))}</td></tr>
-                <tr><td class="px-4 py-4 align-top font-black text-indigo-400 uppercase">4. Estatísticas do Ciclo</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(ciclo.estatisticas))}</td></tr>
-                <tr><td class="px-4 py-4 align-top font-black text-slate-200 uppercase">5. Escalas Cadastradas</td><td class="p-4 align-top">${recolorirValoresZerados(sanitizarSnapshotEscalas(normalizarHTML(ciclo.escalas), ciclo.escalasData, aliquotaIRDoCiclo(ciclo).pct))}</td></tr>
-              </tbody>
-            </table>
-          </div>`;
-    }
-
     function renderizarCiclos(forcar) {
       const container = document.getElementById('listaCiclos');
 
-      const brutoAntes = localStorage.getItem(STORAGE_KEY_CICLOS) || '[]';
-      const jvAntes = localStorage.getItem('jetcontrol_jeton_valores') || localStorage.getItem('jetonData') || '';
-      const valAntes = localStorage.getItem('jetcontrol_valores_custom') || '';
-      const assinaturaAntes = brutoAntes.length + ':' + hashTexto(brutoAntes) + '|' + hashTexto(jvAntes) + '|' + hashTexto(valAntes);
-      // A sincronização avisa a cada poucos segundos; só processa/redesenha se os dados realmente mudaram.
-      if (!forcar && container.dataset.assinatura === assinaturaAntes && container.children.length) return;
-
-      // Completa organogramas que foram salvos vazios e atualiza alíquotas apenas quando houve alteração
+      // Completa organogramas que foram salvos vazios (ciclo fechado sem abrir a página de Cotas Extras)
       repararOrganogramasCiclos();
       repararAliquotaCiclos();
 
       const bruto = localStorage.getItem(STORAGE_KEY_CICLOS) || '[]';
-      const assinatura = bruto.length + ':' + hashTexto(bruto) + '|' + hashTexto(jvAntes) + '|' + hashTexto(valAntes);
+      const assinatura = bruto.length + ':' + hashTexto(bruto);
+      // A sincronização avisa a cada poucos segundos; só redesenha se os dados realmente mudaram.
+      if (!forcar && container.dataset.assinatura === assinatura && container.children.length) return;
       container.dataset.assinatura = assinatura;
 
       // Guarda a posição exata (página e rolagens horizontais internas) para restaurar depois de redesenhar
@@ -1205,7 +980,6 @@ function centralizarCelulasOrganograma(html) {
       const rolagensInternas = Array.from(container.querySelectorAll('.overflow-x-auto')).map(el => el.scrollLeft);
 
       const ciclos = JSON.parse(bruto);
-      _mapaCiclosRenderizados = {};
 
       if (!ciclos.length) {
         container.innerHTML = '<div class="p-10 text-center text-slate-500 italic uppercase">Nenhum ciclo fechado registrado.</div>';
@@ -1220,10 +994,10 @@ function centralizarCelulasOrganograma(html) {
       container.innerHTML = ciclos.slice().reverse().map((ciclo, ordem) => {
         const numeroCiclo = ciclo.numero || (ciclos.length - ordem);
         const idCiclo = ciclo.id || `ciclo-${ordem}`;
-        _mapaCiclosRenderizados[idCiclo] = ciclo;
         const estaAberto = abertosAtuais.includes(idCiclo);
-        // Renderização sob demanda: só constrói as tabelas pesadas quando o ciclo é expandido
-        const corpoInterno = estaAberto ? montarCorpoCicloHTML(ciclo) : '';
+
+        // Garante o carregamento dos organogramas salvos ou recupera via dados de cotas se necessário
+        const {diarias: htmlDiarias, auxilios: htmlAuxilios} = organogramasDoCiclo(ciclo);
 
         return `
       <article class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
@@ -1255,7 +1029,28 @@ function centralizarCelulasOrganograma(html) {
           </div>
         </div>
 
-        <div id="corpo-${idCiclo}" data-rendered="${estaAberto ? '1' : '0'}" class="${estaAberto ? '' : 'hidden'}">${corpoInterno}</div>
+        <div id="corpo-${idCiclo}" class="${estaAberto ? '' : 'hidden'}">
+          <div class="p-5">
+            ${gerarCardDescricaoPeriodo(ciclo)}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-900 text-xs uppercase text-slate-400">
+                <tr>
+                  <th class="px-4 py-3 w-64">CONTAINER</th>
+                  <th class="px-4 py-3">DADOS DO CICLO</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                <tr><td class="px-4 py-4 align-top font-black text-amber-400 uppercase">1. Organograma das Diárias</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(removerQuadroInformativoLocais(htmlDiarias)))}</td></tr>
+                <tr><td class="px-4 py-4 align-top font-black text-emerald-400 uppercase">2. Organograma dos Auxílios</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(removerQuadroInformativoLocais(htmlAuxilios)))}</td></tr>
+                <tr><td class="px-4 py-4 align-top font-black text-cyan-400 uppercase">3. RECEITAS E DESPESAS DO CICLO</td><td class="p-4 align-top">${recolorirValoresZerados(desabilitarCamposEditaveis(normalizarHTML(ciclo.receitas)))}</td></tr>
+                <tr><td class="px-4 py-4 align-top font-black text-indigo-400 uppercase">4. Estatísticas do Ciclo</td><td class="p-4 align-top">${desabilitarCamposEditaveis(normalizarHTML(ciclo.estatisticas))}</td></tr>
+                <tr><td class="px-4 py-4 align-top font-black text-slate-200 uppercase">5. Escalas Cadastradas</td><td class="p-4 align-top">${recolorirValoresZerados(sanitizarSnapshotEscalas(normalizarHTML(ciclo.escalas), ciclo.escalasData, aliquotaIRDoCiclo(ciclo).pct))}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </article>
     `;
       }).join('');
@@ -1270,13 +1065,6 @@ function centralizarCelulasOrganograma(html) {
       const chevron = document.getElementById('chevron-' + id);
       if (!corpo) return;
       const vaiExibir = corpo.classList.contains('hidden');
-      if (vaiExibir && corpo.dataset.rendered !== '1') {
-        const ciclo = _mapaCiclosRenderizados[id];
-        if (ciclo) {
-          corpo.innerHTML = montarCorpoCicloHTML(ciclo);
-          corpo.dataset.rendered = '1';
-        }
-      }
       corpo.classList.toggle('hidden');
       if (chevron) chevron.classList.toggle('rotate-90', vaiExibir);
     }
@@ -1804,7 +1592,7 @@ function centralizarCelulasOrganograma(html) {
       const st = pdfStatusTag(l.tag);
       if (/^VALOR DI[ÁA]RIO (DO JETON|TOTAL|REAL)/.test(rot)) return PDF_CORES.emerald;
       if (/DESCONTO IR|PERDA DE RENDIMENTO|VALOR DA HOSPEDAGEM/.test(rot)) return valor > 0 ? PDF_CORES.red : PDF_CORES.preto;
-      if (/^QTD\. DE (ATIVIDADES|HORAS)|^VALOR POR (HORA|KM)/.test(rot)) return PDF_CORES.preto;
+      if (/^QTD\. DE (ATIVIDADES|HORAS)|^VALOR POR HORA/.test(rot)) return PDF_CORES.preto;
       if (/PERCEPT[ÍI]VEL|TOTAL DI[ÁA]RIO (DAS DI|DOS AUX)/.test(rot)) return valor > 0 ? PDF_CORES.amber : PDF_CORES.preto;
       if (/DI[ÁA]RIA|AUX[ÍI]LIO/.test(rot)) {
         if (st === 'nao') return valor > 0 ? PDF_CORES.red : PDF_CORES.preto;
@@ -2405,11 +2193,11 @@ function centralizarCelulasOrganograma(html) {
 
     window.addEventListener('DOMContentLoaded', function () {
       inicializarMenuRodape();
-      renderizarCiclos();
-      if (window.JetSyncReady && typeof window.JetSyncReady.then === 'function') {
-        window.JetSyncReady.then(function (houveMudanca) {
-          if (houveMudanca) renderizarCiclos();
-        });
+      var prosseguir = function () {renderizarCiclos();};
+      if (window.JetSyncReady && typeof window.JetSyncReady.finally === 'function') {
+        window.JetSyncReady.finally(prosseguir);
+      } else {
+        prosseguir();
       }
     });
 
@@ -2441,6 +2229,44 @@ function centralizarCelulasOrganograma(html) {
     }
     marcarMenuMobileAtivo();
     window.addEventListener('pageshow', marcarMenuMobileAtivo);
+  })();
+</script>
+<script>
+  // NOVOS VALORES (página inicial): se os valores de jeton/diárias/auxílios mudaram e os dados guardados ainda não
+  // foram recalculados, a página Escalas (que contém as regras) roda invisível, recalcula tudo e esta página recarrega.
+  (function () {
+    if (window.parent !== window) return;
+    var BASE = { jetonSimples: 100, jetonDobrado: 220, diariaAlimentacao: 52, diariaHospedagem: 274.10, diariaTraslado: 0, alimentacao: 57.70, transporte: 31.08 };
+    function num(v, p) {
+      if (typeof v === 'number') return v;
+      if (v === undefined || v === null || String(v).trim() === '') return p;
+      var n = parseFloat(String(v).replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+      return isFinite(n) ? n : p;
+    }
+    function pendente() {
+      var s = {}, a = {};
+      try { s = JSON.parse(localStorage.getItem('jetcontrol_valores_custom') || '{}') || {}; } catch (e) {}
+      try { a = JSON.parse(localStorage.getItem('jetcontrol_valores_aplicados') || 'null') || {}; } catch (e) {}
+      return Object.keys(BASE).some(function (k) {
+        var atual = num(s[k], BASE[k]);
+        var antes = (typeof a[k] === 'number') ? a[k] : BASE[k];
+        return Math.abs(atual - antes) > 0.004;
+      });
+    }
+    function iniciar() {
+      if (!pendente()) return;
+      try { if (sessionStorage.getItem('jc_recalc_tentativa') && Date.now() - Number(sessionStorage.getItem('jc_recalc_tentativa')) < 60000) return; sessionStorage.setItem('jc_recalc_tentativa', String(Date.now())); } catch (e) {}
+      var f = document.createElement('iframe');
+      f.setAttribute('aria-hidden', 'true');
+      f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+      window.addEventListener('message', function (e) {
+        if (e.origin === location.origin && e.data && e.data.tipo === 'jetcontrol-valores-aplicados' && !pendente()) { try { f.remove(); } catch (x) {} location.reload(); }
+      });
+      f.src = 'escalas.html?recalcular=1';
+      document.body.appendChild(f);
+    }
+    function quando() { (window.JetSyncReady && typeof window.JetSyncReady.then === 'function' ? window.JetSyncReady.then(iniciar, iniciar) : iniciar()); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', quando); else quando();
   })();
 </script>
 </body>

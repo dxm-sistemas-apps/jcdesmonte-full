@@ -518,7 +518,32 @@
         localStorage.setItem(STORAGE_KEY_VALORES, JSON.stringify(salvos));
         carregarValores();
         exibirStatusSalvamento();
+        recalcularDadosComNovosValores();
       }
+    }
+
+    // Recalcula, em segundo plano, tudo o que já está guardado (escalas, ciclos fechados, jeton valores)
+    // com os novos valores. As regras de cálculo ficam na página Escalas, que roda invisível aqui.
+    function recalcularDadosComNovosValores() {
+      try {
+        const antigo = document.getElementById('jcFrameRecalculo');
+        if (antigo) antigo.remove();
+        const f = document.createElement('iframe');
+        f.id = 'jcFrameRecalculo';
+        f.setAttribute('aria-hidden', 'true');
+        f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+        const limpar = () => { window.removeEventListener('message', ouvir); try { f.remove(); } catch (_) {} };
+        const ouvir = (e) => {
+          if (e.origin === location.origin && e.data && e.data.tipo === 'jetcontrol-valores-aplicados') {
+            limpar();
+            if (window.JetAlerta && JetAlerta.mostrar) JetAlerta.mostrar('VALORES ATUALIZADOS: ESCALAS, CICLOS FECHADOS E JETON VALORES FORAM RECALCULADOS.');
+          }
+        };
+        window.addEventListener('message', ouvir);
+        f.src = 'escalas.html?recalcular=1';
+        document.body.appendChild(f);
+        setTimeout(limpar, 60000);
+      } catch (_) {}
     }
 
     function validarEProcessarData() {
@@ -750,11 +775,11 @@
     // Inicialização
     window.addEventListener('DOMContentLoaded', function () {
       inicializarMenuRodape();
-      carregarDadosLocal();
-      if (window.JetSyncReady && typeof window.JetSyncReady.then === 'function') {
-        window.JetSyncReady.then(function (houveMudanca) {
-          if (houveMudanca) carregarDadosLocal();
-        });
+      var prosseguir = function () { carregarDadosLocal(); };
+      if (window.JetSyncReady && typeof window.JetSyncReady.finally === 'function') {
+        window.JetSyncReady.finally(prosseguir);
+      } else {
+        prosseguir();
       }
     });
 

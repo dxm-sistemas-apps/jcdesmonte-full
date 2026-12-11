@@ -1959,6 +1959,44 @@
     window.addEventListener('pageshow', marcarMenuMobileAtivo);
   })();
 </script>
+<script>
+  // NOVOS VALORES (página inicial): se os valores de jeton/diárias/auxílios mudaram e os dados guardados ainda não
+  // foram recalculados, a página Escalas (que contém as regras) roda invisível, recalcula tudo e esta página recarrega.
+  (function () {
+    if (window.parent !== window) return;
+    var BASE = { jetonSimples: 100, jetonDobrado: 220, diariaAlimentacao: 52, diariaHospedagem: 274.10, diariaTraslado: 0, alimentacao: 57.70, transporte: 31.08 };
+    function num(v, p) {
+      if (typeof v === 'number') return v;
+      if (v === undefined || v === null || String(v).trim() === '') return p;
+      var n = parseFloat(String(v).replace('R$', '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+      return isFinite(n) ? n : p;
+    }
+    function pendente() {
+      var s = {}, a = {};
+      try { s = JSON.parse(localStorage.getItem('jetcontrol_valores_custom') || '{}') || {}; } catch (e) {}
+      try { a = JSON.parse(localStorage.getItem('jetcontrol_valores_aplicados') || 'null') || {}; } catch (e) {}
+      return Object.keys(BASE).some(function (k) {
+        var atual = num(s[k], BASE[k]);
+        var antes = (typeof a[k] === 'number') ? a[k] : BASE[k];
+        return Math.abs(atual - antes) > 0.004;
+      });
+    }
+    function iniciar() {
+      if (!pendente()) return;
+      try { if (sessionStorage.getItem('jc_recalc_tentativa') && Date.now() - Number(sessionStorage.getItem('jc_recalc_tentativa')) < 60000) return; sessionStorage.setItem('jc_recalc_tentativa', String(Date.now())); } catch (e) {}
+      var f = document.createElement('iframe');
+      f.setAttribute('aria-hidden', 'true');
+      f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+      window.addEventListener('message', function (e) {
+        if (e.origin === location.origin && e.data && e.data.tipo === 'jetcontrol-valores-aplicados' && !pendente()) { try { f.remove(); } catch (x) {} location.reload(); }
+      });
+      f.src = 'escalas.html?recalcular=1';
+      document.body.appendChild(f);
+    }
+    function quando() { (window.JetSyncReady && typeof window.JetSyncReady.then === 'function' ? window.JetSyncReady.then(iniciar, iniciar) : iniciar()); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', quando); else quando();
+  })();
+</script>
 </body>
 
 </html>
